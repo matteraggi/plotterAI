@@ -244,6 +244,16 @@ export class AppComponent {
     }
   }
 
+  handleSimulatorEditParameters() {
+    const payload = this.pendingPrintPayload();
+    if (payload?.imageUrl) {
+      this.pendingImageUrl.set(payload.imageUrl);
+    }
+    this.showSimulator.set(false);
+    this.showSuccessModal.set(false);
+    this.showComposer.set(true);
+  }
+
   downloadFile(relativeUrl: string, filename: string) {
     const url = `${this.chatService.getApiBaseUrl()}${relativeUrl}`;
     const a = document.createElement('a');

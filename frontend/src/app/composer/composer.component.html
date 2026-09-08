@@ -20,6 +20,26 @@
                 Composizione A4
             </div>
 
+            <!-- Pen & Path Calibration Toggle Button -->
+            <button type="button" (click)="toggleSettings()" title="Configura parametri penna e tracciato"
+                class="px-3 py-2 bg-white dark:bg-zinc-900 rounded-xl shadow-sm border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer"
+                [class.border-indigo-500]="isSettingsOpen()" [class.text-indigo-600]="isSettingsOpen()" [class.dark:text-indigo-400]="isSettingsOpen()" [class.bg-indigo-50/50]="isSettingsOpen()" [class.dark:bg-indigo-950/30]="isSettingsOpen()"
+                [class.border-zinc-200]="!isSettingsOpen()" [class.dark:border-zinc-800]="!isSettingsOpen()" [class.text-zinc-700]="!isSettingsOpen()" [class.dark:text-zinc-300]="!isSettingsOpen()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-500">
+                    <path d="m12 19 7-7 3 3-7 7-3-3z" />
+                    <path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                    <path d="m2 2 7.586 7.586" />
+                    <circle cx="11" cy="11" r="2" />
+                </svg>
+                <span>Penna: <strong>{{ penWidth() }} mm</strong></span>
+                <span class="text-[10px] px-1 py-0.2 rounded font-semibold"
+                    [class.bg-emerald-100]="fillMode() === 'hybrid'" [class.text-emerald-800]="fillMode() === 'hybrid'" [class.dark:bg-emerald-950]="fillMode() === 'hybrid'" [class.dark:text-emerald-300]="fillMode() === 'hybrid'"
+                    [class.bg-zinc-100]="fillMode() !== 'hybrid'" [class.text-zinc-600]="fillMode() !== 'hybrid'">
+                    {{ fillMode() === 'hybrid' ? 'Ibrido' : (fillMode() === 'outline' ? 'Outline' : 'Centerline') }}
+                </span>
+            </button>
+
             <!-- Rotation Controls -->
             <div class="flex items-center bg-white dark:bg-zinc-900 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800 p-1 gap-1">
                 <button (click)="rotate(-90)" title="Ruota 90° antiorario"
@@ -57,6 +77,150 @@
             </span>
         </button>
     </div>
+
+    <!-- Floating Calibration Panel -->
+    @if (isSettingsOpen()) {
+    <div class="absolute top-18 left-4 z-20 w-80 max-w-[calc(100vw-32px)] bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md rounded-2xl shadow-xl border border-zinc-200 dark:border-zinc-800 p-4 text-xs select-none transition-all duration-200 animate-in fade-in zoom-in-95">
+        <!-- Header -->
+        <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-zinc-200 dark:border-zinc-800">
+            <div class="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100 text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-600 dark:text-indigo-400">
+                    <path d="m12 19 7-7 3 3-7 7-3-3z" />
+                    <path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                    <path d="m2 2 7.586 7.586" />
+                    <circle cx="11" cy="11" r="2" />
+                </svg>
+                <span>Parametri Penna & Tracciato</span>
+            </div>
+            <div class="flex items-center gap-1">
+                <button type="button" (click)="resetParameters()" title="Ripristina valori predefiniti e consigliati"
+                    class="px-2 py-1 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+                    Ripristina
+                </button>
+                <button type="button" (click)="toggleSettings()" title="Nascondi pannello"
+                    class="p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- 1. Spessore Penna (Diametro Punta) -->
+        <div class="space-y-2 mb-3">
+            <div class="flex items-center justify-between text-zinc-700 dark:text-zinc-300 font-medium">
+                <span>Punta Penna:</span>
+                <span class="font-mono font-semibold px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    {{ penWidth() }} mm
+                </span>
+            </div>
+
+            <!-- Preset Pills -->
+            <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" (click)="setPenPreset(0.3)"
+                    class="py-1 px-1.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center"
+                    [class.bg-indigo-50]="penWidth() === 0.3" [class.border-indigo-400]="penWidth() === 0.3" [class.text-indigo-700]="penWidth() === 0.3" [class.dark:bg-indigo-950/60]="penWidth() === 0.3" [class.dark:border-indigo-700]="penWidth() === 0.3"
+                    [class.bg-zinc-50]="penWidth() !== 0.3" [class.border-zinc-200]="penWidth() !== 0.3" [class.text-zinc-600]="penWidth() !== 0.3" [class.dark:bg-zinc-800/40]="penWidth() !== 0.3" [class.dark:border-zinc-700/60]="penWidth() !== 0.3" [class.dark:text-zinc-400]="penWidth() !== 0.3">
+                    <span class="font-semibold text-[11px]">Fine</span>
+                    <span class="text-[10px] opacity-75">0.3 mm</span>
+                </button>
+
+                <button type="button" (click)="setPenPreset(0.5)"
+                    class="py-1 px-1.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center"
+                    [class.bg-indigo-50]="penWidth() === 0.5" [class.border-indigo-500]="penWidth() === 0.5" [class.text-indigo-700]="penWidth() === 0.5" [class.dark:bg-indigo-950/60]="penWidth() === 0.5" [class.dark:border-indigo-600]="penWidth() === 0.5"
+                    [class.bg-zinc-50]="penWidth() !== 0.5" [class.border-zinc-200]="penWidth() !== 0.5" [class.text-zinc-600]="penWidth() !== 0.5" [class.dark:bg-zinc-800/40]="penWidth() !== 0.5" [class.dark:border-zinc-700/60]="penWidth() !== 0.5" [class.dark:text-zinc-400]="penWidth() !== 0.5">
+                    <span class="font-semibold text-[11px]">Media</span>
+                    <span class="text-[10px] opacity-75">0.5 mm</span>
+                    <span class="text-[8px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-tighter">Consigliato</span>
+                </button>
+
+                <button type="button" (click)="setPenPreset(1.0)"
+                    class="py-1 px-1.5 rounded-lg border text-center transition-all cursor-pointer flex flex-col items-center"
+                    [class.bg-indigo-50]="penWidth() === 1.0" [class.border-indigo-400]="penWidth() === 1.0" [class.text-indigo-700]="penWidth() === 1.0" [class.dark:bg-indigo-950/60]="penWidth() === 1.0" [class.dark:border-indigo-700]="penWidth() === 1.0"
+                    [class.bg-zinc-50]="penWidth() !== 1.0" [class.border-zinc-200]="penWidth() !== 1.0" [class.text-zinc-600]="penWidth() !== 1.0" [class.dark:bg-zinc-800/40]="penWidth() !== 1.0" [class.dark:border-zinc-700/60]="penWidth() !== 1.0" [class.dark:text-zinc-400]="penWidth() !== 1.0">
+                    <span class="font-semibold text-[11px]">Spessa</span>
+                    <span class="text-[10px] opacity-75">1.0 mm</span>
+                </button>
+            </div>
+
+            <!-- Continuous Slider -->
+            <div class="pt-1">
+                <input type="range" min="0.1" max="2.0" step="0.05" [value]="penWidth()" (input)="onPenWidthInput($event)"
+                    class="w-full accent-indigo-600 cursor-pointer h-1.5 bg-zinc-200 dark:bg-zinc-700 rounded-lg">
+                <div class="flex justify-between text-[10px] text-zinc-400 dark:text-zinc-500 mt-0.5">
+                    <span>0.1 mm</span>
+                    <span class="text-zinc-500 font-medium">Biro: 0.5mm</span>
+                    <span>2.0 mm</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Modalità Tracciato -->
+        <div class="space-y-1.5 mb-3 pt-2.5 border-t border-zinc-200/60 dark:border-zinc-800/60">
+            <div class="text-zinc-700 dark:text-zinc-300 font-medium">Stile Tracciato:</div>
+            <div class="space-y-1">
+                <button type="button" (click)="setFillMode('hybrid')"
+                    class="w-full p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between"
+                    [class.bg-indigo-50]="fillMode() === 'hybrid'" [class.border-indigo-300]="fillMode() === 'hybrid'" [class.dark:bg-indigo-950/50]="fillMode() === 'hybrid'" [class.dark:border-indigo-700]="fillMode() === 'hybrid'"
+                    [class.bg-zinc-50]="fillMode() !== 'hybrid'" [class.border-zinc-200]="fillMode() !== 'hybrid'" [class.dark:bg-zinc-800/30]="fillMode() !== 'hybrid'" [class.dark:border-zinc-700/50]="fillMode() !== 'hybrid'">
+                    <div class="flex flex-col">
+                        <span class="font-semibold text-zinc-800 dark:text-zinc-200 text-[11px]">Ibrido (Contorno + Pieni)</span>
+                        <span class="text-[10px] text-zinc-500">Tratteggio a 45° + spirali pupille</span>
+                    </div>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+                        Consigliato
+                    </span>
+                </button>
+
+                <button type="button" (click)="setFillMode('outline')"
+                    class="w-full p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between"
+                    [class.bg-indigo-50]="fillMode() === 'outline'" [class.border-indigo-300]="fillMode() === 'outline'" [class.dark:bg-indigo-950/50]="fillMode() === 'outline'" [class.dark:border-indigo-700]="fillMode() === 'outline'"
+                    [class.bg-zinc-50]="fillMode() !== 'outline'" [class.border-zinc-200]="fillMode() !== 'outline'" [class.dark:bg-zinc-800/30]="fillMode() !== 'outline'" [class.dark:border-zinc-700/50]="fillMode() !== 'outline'">
+                    <div class="flex flex-col">
+                        <span class="font-semibold text-zinc-800 dark:text-zinc-200 text-[11px]">Solo Contorni (Outline)</span>
+                        <span class="text-[10px] text-zinc-500">Bordi netti senza riempimenti</span>
+                    </div>
+                    <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300">
+                        Veloce
+                    </span>
+                </button>
+
+                <button type="button" (click)="setFillMode('centerline')"
+                    class="w-full p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between"
+                    [class.bg-indigo-50]="fillMode() === 'centerline'" [class.border-indigo-300]="fillMode() === 'centerline'" [class.dark:bg-indigo-950/50]="fillMode() === 'centerline'" [class.dark:border-indigo-700]="fillMode() === 'centerline'"
+                    [class.bg-zinc-50]="fillMode() !== 'centerline'" [class.border-zinc-200]="fillMode() !== 'centerline'" [class.dark:bg-zinc-800/30]="fillMode() !== 'centerline'" [class.dark:border-zinc-700/50]="fillMode() !== 'centerline'">
+                    <div class="flex flex-col">
+                        <span class="font-semibold text-zinc-800 dark:text-zinc-200 text-[11px]">Tratto Singolo (Centerline)</span>
+                        <span class="text-[10px] text-zinc-500">Scheletro minimale a linea centrale</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. Tolleranza Curve (epsilon) -->
+        <div class="space-y-1 pt-2.5 border-t border-zinc-200/60 dark:border-zinc-800/60">
+            <div class="flex items-center justify-between text-zinc-700 dark:text-zinc-300 font-medium">
+                <span>Tolleranza Curve:</span>
+                <span class="font-mono font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700">
+                    ε = {{ curveFidelity() }}
+                    @if (curveFidelity() === 1.2) {
+                    <span class="text-[9px] text-emerald-600 dark:text-emerald-400 font-bold ml-1">Default</span>
+                    }
+                </span>
+            </div>
+            <input type="range" min="0.5" max="2.5" step="0.1" [value]="curveFidelity()" (input)="onCurveFidelityInput($event)"
+                class="w-full accent-indigo-600 cursor-pointer h-1.5 bg-zinc-200 dark:bg-zinc-700 rounded-lg">
+            <div class="flex justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
+                <span>Fedele (0.5)</span>
+                <span class="text-zinc-500 font-medium">Bilanciato: 1.2</span>
+                <span>Morbido (2.5)</span>
+            </div>
+        </div>
+    </div>
+    }
 
     <!-- Workspace (A4 Aspect Ratio: 1 : 1.414) -->
     <!-- Added border so it is visible against light backgrounds -->

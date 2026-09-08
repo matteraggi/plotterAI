@@ -54,8 +54,12 @@ export class SimulatorComponent implements OnInit, AfterViewInit, OnDestroy, OnC
   @Input() svgUrl: string = '';
   @Input() svgFilename: string = '';
   @Input() apiBaseUrl: string = 'http://localhost:8000';
+  @Input() penWidthMm: number = 0.5;
+  @Input() fillMode: string = 'hybrid';
+  @Input() epsilon: number = 1.2;
 
   @Output() close = new EventEmitter<void>();
+  @Output() editParameters = new EventEmitter<void>();
 
   @ViewChild('plotterCanvas', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('canvasContainer', { static: false }) containerRef!: ElementRef<HTMLDivElement>;
@@ -350,7 +354,8 @@ export class SimulatorComponent implements OnInit, AfterViewInit, OnDestroy, OnC
 
     // Pass B: Draw Actual Lines (G1) in solid deep charcoal ink
     ctx.strokeStyle = '#09090b'; // Zinc-950 solid ink
-    ctx.lineWidth = 1.4;
+    const simulatedPenWidthPx = Math.max(0.7, (this.penWidthMm || 0.5) * scale);
+    ctx.lineWidth = simulatedPenWidthPx;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 

@@ -11,6 +11,7 @@ import { PrintPayload } from '../services/chat.service';
 })
 export class ComposerComponent implements OnInit, AfterViewInit {
   @Input({ required: true }) imageUrl!: string;
+  @Input() initialSettings?: Partial<PrintPayload>;
   @Output() cancel = new EventEmitter<void>();
   @Output() print = new EventEmitter<PrintPayload>();
 
@@ -27,6 +28,12 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   imgHeight = signal(200);
   rotation = signal(0);
 
+  // Pen & Path Calibration State (Defaults equal to current backend hardcodes)
+  penWidth = signal<number>(0.5); // Default: 0.5 mm (Media / Standard Bic)
+  fillMode = signal<'hybrid' | 'outline' | 'centerline'>('hybrid'); // Default: Hybrid
+  curveFidelity = signal<number>(1.2); // Default: 1.2 (Douglas-Peucker epsilon)
+  isSettingsOpen = signal<boolean>(true); // Settings Drawer state
+
   // Dragging Implementation
   isDragging = false;
   dragStartX = 0;
@@ -42,6 +49,11 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   initialImgHeight = 0;
 
   ngOnInit() {
+    if (this.initialSettings) {
+      if (this.initialSettings.pen_width_mm !== undefined) this.penWidth.set(this.initialSettings.pen_width_mm);
+      if (this.initialSettings.fill_mode !== undefined) this.fillMode.set(this.initialSettings.fill_mode);
+      if (this.initialSettings.epsilon !== undefined) this.curveFidelity.set(this.initialSettings.epsilon);
+    }
     this.calculateWorkspaceSize();
   }
 
@@ -53,6 +65,38 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   @HostListener('window:resize')
   onResize() {
     this.calculateWorkspaceSize();
+  }
+
+  setPenPreset(width: number) {
+    this.penWidth.set(width);
+  }
+
+  onPenWidthInput(event: Event) {
+    const val = parseFloat((event.target as HTMLInputElement).value);
+    if (!isNaN(val)) {
+      this.penWidth.set(Math.round(val * 100) / 100);
+    }
+  }
+
+  setFillMode(mode: 'hybrid' | 'outline' | 'centerline') {
+    this.fillMode.set(mode);
+  }
+
+  onCurveFidelityInput(event: Event) {
+    const val = parseFloat((event.target as HTMLInputElement).value);
+    if (!isNaN(val)) {
+      this.curveFidelity.set(Math.round(val * 10) / 10);
+    }
+  }
+
+  resetParameters() {
+    this.penWidth.set(0.5);
+    this.fillMode.set('hybrid');
+    this.curveFidelity.set(1.2);
+  }
+
+  toggleSettings() {
+    this.isSettingsOpen.update(v => !v);
   }
 
   calculateWorkspaceSize() {
@@ -112,10 +156,13 @@ export class ComposerComponent implements OnInit, AfterViewInit {
       y_mm: this.imgY() * mmPerPixel,
       width_mm: this.imgWidth() * mmPerPixel,
       height_mm: this.imgHeight() * mmPerPixel,
-      rotation: this.rotation()
+      rotation: this.rotation(),
+      pen_width_mm: this.penWidth(),
+      fill_mode: this.fillMode(),
+      epsilon: this.curveFidelity()
     };
 
-    console.log('[Composer] Print Payload (mm):', payload);
+    console.log('[Composer] Print Payload (mm & settings):', payload);
     this.print.emit(payload);
   }
 

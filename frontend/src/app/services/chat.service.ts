@@ -13,6 +13,9 @@ export interface PrintPayload {
     width_mm: number;
     height_mm: number;
     rotation: number;
+    pen_width_mm?: number;
+    fill_mode?: 'hybrid' | 'outline' | 'centerline';
+    epsilon?: number;
 }
 
 export interface PrintResponse {

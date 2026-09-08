@@ -36,6 +36,9 @@ class PrintRequest(BaseModel):
     width_mm: float
     height_mm: float
     rotation: float = 0.0
+    pen_width_mm: float = 0.5
+    fill_mode: str = "hybrid"
+    epsilon: float = 1.2
 
 # --- Routes ---
 
@@ -73,7 +76,7 @@ def print_image(request: PrintRequest):
     Riceve le coordinate dall'interfaccia Angular e avvia la pipeline:
     Processing -> Vectorization -> GCode -> Plotting
     """
-    print(f">>> PRINT REQUEST: {request.imageUrl} at ({request.x_mm}, {request.y_mm})")
+    print(f">>> PRINT REQUEST: {request.imageUrl} at ({request.x_mm}, {request.y_mm}), pen={request.pen_width_mm}mm, mode={request.fill_mode}")
     
     # 1. Identificazione sicura del file locale
     try:
@@ -97,9 +100,20 @@ def print_image(request: PrintRequest):
         print("Step 1: Preprocessing...")
         processed_path = processing_service.preprocess_image(str(file_path))
         
-        # B. Vettorializzazione (Potrace/Centerline)
-        print("Step 2: Vectorizing...")
-        svg_path = vectorization_service.vectorize_image(processed_path)
+        # B. Vettorializzazione con parametri penna e tracciato dinamici
+        print(f"Step 2: Vectorizing (pen={request.pen_width_mm}mm, mode={request.fill_mode}, epsilon={request.epsilon})...")
+        # Calcolo proporzionale: 0.5mm corrisponde esattamente a hatch_pitch=3.0, spiral_pitch=1.5
+        scale_factor = request.pen_width_mm / 0.5
+        hatch_pitch = max(1.0, 3.0 * scale_factor)
+        spiral_pitch = max(0.8, 1.5 * scale_factor)
+
+        svg_path = vectorization_service.vectorize_image(
+            processed_path,
+            epsilon=request.epsilon,
+            hatch_pitch=hatch_pitch,
+            spiral_pitch=spiral_pitch,
+            fill_mode=request.fill_mode
+        )
         
         # C. Generazione G-Code con trasformazione coordinate
         # Qui passiamo i millimetri e la scala decisi dall'utente in Angular

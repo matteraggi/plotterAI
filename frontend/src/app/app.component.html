@@ -64,7 +64,9 @@
 
 <!-- Composer View -->
 @if (showComposer() && pendingImageUrl()) {
-<app-composer [imageUrl]="pendingImageUrl()!" (cancel)="handleComposerCancel()"
+<app-composer [imageUrl]="pendingImageUrl()!"
+  [initialSettings]="pendingPrintPayload() ?? undefined"
+  (cancel)="handleComposerCancel()"
   (print)="handleComposerPrint($event)"></app-composer>
 }
 
@@ -314,6 +316,10 @@
   [svgUrl]="lastPrintResult()!.details.svg_url"
   [svgFilename]="lastPrintResult()!.details.svg"
   [apiBaseUrl]="getApiBaseUrl()"
+  [penWidthMm]="pendingPrintPayload()?.pen_width_mm ?? 0.5"
+  [fillMode]="pendingPrintPayload()?.fill_mode ?? 'hybrid'"
+  [epsilon]="pendingPrintPayload()?.epsilon ?? 1.2"
+  (editParameters)="handleSimulatorEditParameters()"
   (close)="closeSimulator()">
 </app-simulator>
 }

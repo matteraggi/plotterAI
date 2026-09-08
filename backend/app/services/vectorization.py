@@ -8,12 +8,18 @@ from skimage import util
 
 class VectorizationService:
     def vectorize_image(self, input_path: str, epsilon: float = 1.2, 
-                        hatch_pitch: float = 3.0, spiral_pitch: float = 1.5) -> str:
+                        hatch_pitch: float = 3.0, spiral_pitch: float = 1.5,
+                        fill_mode: str = "hybrid") -> str:
         """
         Motore di Vettorializzazione Ibrido (Hybrid Vectorization Engine):
         1. Rileva puntini compatti e pupille (<= 3mm) e genera Spirali di Archimede continue verso l'interno (0 alzate penna).
         2. Rileva regioni solide estese e genera perimetro chiuso + tratteggio continuo a serpentina (45°).
         3. Esegue la scheletrizzazione del line-art residuo con tracciamento topologico a grafo (Centerline Graph Tracer).
+        
+        Modalità supportate (fill_mode):
+        - 'hybrid': (Default) Contorni + Riempimento tratteggio + Spirali pupille.
+        - 'outline': Solo contorni/perimetri esterni ed interni (senza tratteggio interno né spirali dense).
+        - 'centerline': Scheletrizzazione pura a linea singola sull'intera immagine.
         """
         if not os.path.exists(input_path):
             raise FileNotFoundError(f"Image not found: {input_path}")
@@ -36,10 +42,28 @@ class VectorizationService:
                 f.write("\n".join(svg_content))
             return output_path
 
-        # 1. Analisi morfologica dei componenti connessi
+        svg_paths = []
+
+        # Modalità 1: CENTERLINE PURA (Scheletrizzazione globale senza separazione solidi)
+        if fill_mode == "centerline":
+            stroke_paths = self._trace_centerline(binary, epsilon=epsilon)
+            for sp in stroke_paths:
+                svg_paths.append(self._to_svg_path(sp))
+            print(f"[Vectorization] Modalità Centerline pura: {len(stroke_paths)} percorsi estratti")
+            
+            svg_content = [
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">',
+                *svg_paths,
+                '</svg>'
+            ]
+            output_path = input_path.replace("_processed.png", ".svg").replace(".png", ".svg")
+            with open(output_path, "w") as f:
+                f.write("\n".join(svg_content))
+            return output_path
+
+        # 1. Analisi morfologica dei componenti connessi (per modalità 'hybrid' e 'outline')
         n_lbl, lbls, stats, centroids = cv2.connectedComponentsWithStats(binary)
         
-        svg_paths = []
         strokes_mask = np.zeros_like(binary)
         num_dots = 0
         num_solids = 0
@@ -57,11 +81,23 @@ class VectorizationService:
 
             # CATEGORIA 1: Puntini Compatti e Pupille degli occhi
             if 8 <= area <= 800 and max(w, h) <= 30 and density >= 0.5 and (0.5 <= w / h <= 2.0):
-                r = max(1.5, math.sqrt(area / math.pi))
-                spiral_pts = self._generate_spiral(cx, cy, r, pitch=spiral_pitch)
-                if len(spiral_pts) >= 2:
-                    svg_paths.append(self._to_svg_path(spiral_pts))
-                    num_dots += 1
+                if fill_mode == "outline":
+                    # Solo contorno circolare esterno del puntino
+                    cnts, _ = cv2.findContours(comp_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                    for cnt in cnts:
+                        approx = cv2.approxPolyDP(cnt, 1.0, True)
+                        if len(approx) >= 3:
+                            pts_list = approx.reshape(-1, 2).tolist()
+                            pts_list.append(pts_list[0])
+                            svg_paths.append(self._to_svg_path(pts_list))
+                            num_dots += 1
+                else:
+                    # Spirale di Archimede continua (Hybrid)
+                    r = max(1.5, math.sqrt(area / math.pi))
+                    spiral_pts = self._generate_spiral(cx, cy, r, pitch=spiral_pitch)
+                    if len(spiral_pts) >= 2:
+                        svg_paths.append(self._to_svg_path(spiral_pts))
+                        num_dots += 1
                 continue
 
             # CATEGORIA 2: Regioni Solide Estese (campiture piene, ombreggiature)
@@ -69,7 +105,7 @@ class VectorizationService:
             max_dt = dt.max()
 
             if area > 800 and max_dt >= 6.0 and density >= 0.35:
-                # A. Perimetro perimetrale netto
+                # A. Perimetro perimetrale netto (sempre presente in hybrid e outline)
                 cnts, _ = cv2.findContours(comp_mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
                 for cnt in cnts:
                     approx = cv2.approxPolyDP(cnt, 1.0, True)
@@ -78,11 +114,12 @@ class VectorizationService:
                         pts_list.append(pts_list[0]) # Chiusura geometrica
                         svg_paths.append(self._to_svg_path(pts_list))
 
-                # B. Tratteggio a Serpentina continua (45°)
-                hatch_paths = self._generate_serpentine_hatching(comp_mask, pitch=hatch_pitch, angle_deg=45.0)
-                for hp in hatch_paths:
-                    if len(hp) >= 2:
-                        svg_paths.append(self._to_svg_path(hp))
+                # B. Tratteggio a Serpentina continua (45°) solo se 'hybrid'
+                if fill_mode == "hybrid":
+                    hatch_paths = self._generate_serpentine_hatching(comp_mask, pitch=hatch_pitch, angle_deg=45.0)
+                    for hp in hatch_paths:
+                        if len(hp) >= 2:
+                            svg_paths.append(self._to_svg_path(hp))
 
                 num_solids += 1
                 continue
@@ -90,7 +127,7 @@ class VectorizationService:
             # CATEGORIA 3: Tratti di linea (Line Art / Contorni)
             strokes_mask[lbls == i] = 255
 
-        print(f"[Vectorization] Classified: {num_dots} compact dots (spirals), {num_solids} solid regions (hatches)")
+        print(f"[Vectorization] Classified ({fill_mode}): {num_dots} dots, {num_solids} solids")
 
         # 2. Vettorializzazione a Linea Centrale (Centerline) per il Line-Art
         if np.count_nonzero(strokes_mask) > 0:
