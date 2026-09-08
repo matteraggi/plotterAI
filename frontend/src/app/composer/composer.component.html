@@ -14,9 +14,36 @@
             </span>
         </button>
 
-        <div
-            class="px-4 py-2 bg-white dark:bg-zinc-900 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-            Composizione A4
+        <div class="flex items-center gap-2">
+            <div
+                class="px-4 py-2 bg-white dark:bg-zinc-900 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                Composizione A4
+            </div>
+
+            <!-- Rotation Controls -->
+            <div class="flex items-center bg-white dark:bg-zinc-900 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800 p-1 gap-1">
+                <button (click)="rotate(-90)" title="Ruota 90° antiorario"
+                    class="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                    </svg>
+                </button>
+                <span class="text-xs font-medium text-zinc-600 dark:text-zinc-400 px-1 select-none">{{ rotation() }}°</span>
+                <button (click)="rotate(90)" title="Ruota 90° orario"
+                    class="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" />
+                    </svg>
+                </button>
+                <button (click)="resetTransform()" title="Centra e resetta rotazione"
+                    class="px-2 py-1 text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors">
+                    Reset
+                </button>
+            </div>
         </div>
 
         <button (click)="onPrint()"
@@ -35,7 +62,7 @@
     <!-- Added border so it is visible against light backgrounds -->
     <div #workspace
         class="relative bg-white shadow-2xl border border-zinc-300 overflow-hidden cursor-crosshair transition-all duration-300 ease-out"
-        [style.width.px]="workspaceWidth" [style.height.px]="workspaceHeight" (mousemove)="onMouseMove($event)"
+        [style.width.px]="workspaceWidth()" [style.height.px]="workspaceHeight()" (mousemove)="onMouseMove($event)"
         (mouseup)="onMouseUp()" (mouseleave)="onMouseUp()">
 
         <!-- Grid (Optional, decorative) -->
@@ -45,8 +72,8 @@
 
         <!-- Draggable Image -->
         @if (imageUrl) {
-        <div class="absolute cursor-move select-none group" [style.left.px]="imgX" [style.top.px]="imgY"
-            [style.width.px]="imgWidth" [style.height.px]="imgHeight" [style.transform]="'rotate(' + rotation + 'deg)'"
+        <div class="absolute cursor-move select-none group" [style.left.px]="imgX()" [style.top.px]="imgY()"
+            [style.width.px]="imgWidth()" [style.height.px]="imgHeight()" [style.transform]="'rotate(' + rotation() + 'deg)'"
             (mousedown)="onMouseDown($event)">
 
             <img [src]="imageUrl" (load)="onImageLoad()" class="w-full h-full object-contain pointer-events-none"

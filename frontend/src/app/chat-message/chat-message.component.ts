@@ -8,6 +8,7 @@ export interface ChatMessage {
   imageUrl?: string;
   originalPrompt?: string;
   originalStyle?: 'icon' | 'illustration';
+  originalProvider?: 'google' | 'flux' | 'openai' | 'novita';
 }
 
 @Component({

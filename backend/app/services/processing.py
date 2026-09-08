@@ -1,8 +1,6 @@
 import cv2
 import numpy as np
 import os
-from skimage.morphology import skeletonize
-from skimage import util
 
 class ProcessingService:
     def preprocess_image(self, input_path: str) -> str:
@@ -24,40 +22,28 @@ class ProcessingService:
         _, thresh = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
         
         # 5. Chiusura Morfologica: Tappa i micro-buchi all'interno delle linee
-        # Usiamo un kernel ellittico che è più naturale per i tratti a mano
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
         closed = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel, iterations=1)
 
-        # 6. Dilatazione leggera per unire tratti molto vicini prima dello scheletro
-        dilated = cv2.dilate(closed, kernel, iterations=1)
+        # 6. Denoising: Rimuoviamo solo i micro-speckles isolati (< 5 pixel)
+        n_lbl, lbls, stats, _ = cv2.connectedComponentsWithStats(closed)
+        clean = np.zeros_like(closed)
+        for i in range(1, n_lbl):
+            if stats[i, cv2.CC_STAT_AREA] >= 5:
+                clean[lbls == i] = 255
 
-        # 7. Skeletonization con Scikit-Image (Metodo Lee)
-        # Scikit-image vuole un array booleano (True/False) o 0/1.
-        # Convertiamo l'immagine OpenCV (0-255) in bool.
-        binary_bool = dilated > 127
-        
-        # Eseguiamo la scheletrizzazione
-        skeleton_bool = skeletonize(binary_bool, method='lee')
-        
-        # Convertiamo di nuovo in uint8 (0-255) per OpenCV
-        skeleton_uint8 = util.img_as_ubyte(skeleton_bool)
-        
-        # 8. Inversione finale per il salvataggio/vettorializzatore
-        # Il vettorializzatore si aspetta: Sfondo Bianco, Linee Nere (o viceversa, ma controlliamo vectorization.py)
-        # vectorization.py fa: inverted = cv2.bitwise_not(img)
-        # Quindi si aspetta Sfondo Bianco (255), Linee Nere (0).
-        # skeleton_uint8 ha Linee Bianche (255), Sfondo Nero (0).
-        # Quindi dobbiamo invertire.
-        final_img = cv2.bitwise_not(skeleton_uint8)
-        
+        # 7. Inversione finale per output: Sfondo Bianco (255), Tratti/Forme Nere (0)
+        final_img = cv2.bitwise_not(clean)
+
         # Determinazione path di output
         dir_name = os.path.dirname(input_path)
         base_name = os.path.basename(input_path)
         name, ext = os.path.splitext(base_name)
         output_filename = f"{name}_processed{ext}"
         output_path = os.path.join(dir_name, output_filename)
-        
+
         cv2.imwrite(output_path, final_img)
+        print(f"[Processing] Clean binary image saved: {output_path}")
         return output_path
 
     # _skeletonize rimosso perché usiamo skimage

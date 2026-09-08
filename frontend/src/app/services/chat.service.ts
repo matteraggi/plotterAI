@@ -15,6 +15,19 @@ export interface PrintPayload {
     rotation: number;
 }
 
+export interface PrintResponse {
+    status: string;
+    message: string;
+    details: {
+        svg: string;
+        svg_url: string;
+        gcode: string;
+        gcode_url: string;
+        gcode_content?: string;
+        commands: number;
+    };
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -23,9 +36,21 @@ export class ChatService {
 
     constructor(private http: HttpClient) { }
 
-    sendMessage(prompt: string, style: 'icon' | 'illustration'): Observable<GenerateResponse> {
-        console.log('[ChatService] Sending message to backend:', prompt, style);
-        return this.http.post<GenerateResponse>(`${this.apiUrl}/generate`, { prompt, style }).pipe(
+    getApiBaseUrl(): string {
+        return this.apiUrl;
+    }
+
+    fetchGcode(relativeOrAbsoluteUrl: string): Observable<string> {
+        const url = relativeOrAbsoluteUrl.startsWith('http') 
+            ? relativeOrAbsoluteUrl 
+            : `${this.apiUrl}${relativeOrAbsoluteUrl}`;
+        return this.http.get(url, { responseType: 'text' });
+    }
+
+    sendMessage(prompt: string, style: 'icon' | 'illustration', provider: 'google' | 'flux' | 'openai' | 'novita' = 'google'): Observable<GenerateResponse> {
+        console.log('[ChatService] Sending message to backend:', prompt, style, provider);
+        const complexity = style === 'icon' ? 'simple' : 'complex';
+        return this.http.post<GenerateResponse>(`${this.apiUrl}/generate`, { prompt, style, complexity, provider }).pipe(
             tap({
                 next: (response) => console.log('[ChatService] Received response:', response),
                 error: (error) => console.error('[ChatService] Error receiving response:', error)
@@ -33,11 +58,11 @@ export class ChatService {
         );
     }
 
-    printImage(payload: PrintPayload): Observable<any> {
+    printImage(payload: PrintPayload): Observable<PrintResponse> {
         console.log('[ChatService] Sending print request:', payload);
-        return this.http.post(`${this.apiUrl}/print`, payload).pipe(
+        return this.http.post<PrintResponse>(`${this.apiUrl}/print`, payload).pipe(
             tap({
-                next: () => console.log('[ChatService] Print request successful'),
+                next: (res) => console.log('[ChatService] Print request successful:', res),
                 error: (error) => console.error('[ChatService] Print request failed:', error)
             })
         );

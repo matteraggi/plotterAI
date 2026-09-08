@@ -1,15 +1,16 @@
 import { Component, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeaderComponent } from './header/header.component';
-import { ChatInputComponent } from './chat-input/chat-input.component';
+import { ChatInputComponent, ModelProvider } from './chat-input/chat-input.component';
 import { ChatMessageComponent, ChatMessage } from './chat-message/chat-message.component';
-import { ChatService, GenerateResponse, PrintPayload } from './services/chat.service';
+import { ChatService, GenerateResponse, PrintPayload, PrintResponse } from './services/chat.service';
 import { ComposerComponent } from './composer/composer.component';
+import { SimulatorComponent } from './simulator/simulator.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, HeaderComponent, ChatInputComponent, ChatMessageComponent, ComposerComponent],
+  imports: [CommonModule, HeaderComponent, ChatInputComponent, ChatMessageComponent, ComposerComponent, SimulatorComponent],
   templateUrl: './app.component.html'
 })
 export class AppComponent {
@@ -22,6 +23,14 @@ export class AppComponent {
 
   showRegenerateModal = signal(false);
   pendingRegenerateMessage = signal<ChatMessage | null>(null);
+
+  showSuccessModal = signal(false);
+  isPrinting = signal(false);
+  lastPrintResult = signal<PrintResponse | null>(null);
+
+  // G-Code Simulator Signals
+  showSimulator = signal(false);
+  simulatorGcode = signal<string>('');
 
   constructor(private chatService: ChatService) {
     // Restore history
@@ -40,8 +49,8 @@ export class AppComponent {
     });
   }
 
-  handleSend(payload: { prompt: string, style: 'icon' | 'illustration' }) {
-    const { prompt, style } = payload;
+  handleSend(payload: { prompt: string, style: 'icon' | 'illustration', provider: ModelProvider }) {
+    const { prompt, style, provider } = payload;
     // Add user message
     const userMsg: ChatMessage = {
       id: Date.now().toString(),
@@ -55,8 +64,8 @@ export class AppComponent {
 
     // Call API
     this.isLoading.set(true);
-    console.log('[App] Calling ChatService...');
-    this.chatService.sendMessage(prompt, style).subscribe({
+    console.log('[App] Calling ChatService with provider:', provider);
+    this.chatService.sendMessage(prompt, style, provider).subscribe({
       next: (response: GenerateResponse) => {
         this.isLoading.set(false);
         console.log('[App] Response in component:', response);
@@ -66,7 +75,8 @@ export class AppComponent {
           content: 'Ecco il disegno generato:',
           imageUrl: response.image_url,
           originalPrompt: prompt,
-          originalStyle: style
+          originalStyle: style,
+          originalProvider: provider
         };
         console.log('[App] Created AI message with URL:', aiMsg.imageUrl);
         this.messages.update(msgs => [...msgs, aiMsg]);
@@ -75,10 +85,11 @@ export class AppComponent {
       error: (err: any) => {
         this.isLoading.set(false);
         console.error('[App] Error in subscription:', err);
+        const errMsgText = err?.error?.detail || 'Scusa, si è verificato un errore durante la generazione del disegno.';
         const errorMsg: ChatMessage = {
           id: (Date.now() + 1).toString(),
           role: 'ai',
-          content: 'Scusa, si è verificato un errore durante la generazione del disegno.'
+          content: `Errore (${provider}): ${errMsgText}`
         };
         this.messages.update(msgs => [...msgs, errorMsg]);
         setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50);
@@ -104,6 +115,7 @@ export class AppComponent {
 
     let prompt = message.originalPrompt;
     let style = message.originalStyle;
+    let provider = message.originalProvider || 'google';
 
     // Fallback: look for previous user message
     if (!prompt) {
@@ -130,9 +142,9 @@ export class AppComponent {
     }));
 
     this.isLoading.set(true);
-    console.log('[App] Regenerating image...', prompt);
+    console.log('[App] Regenerating image...', prompt, 'with provider:', provider);
 
-    this.chatService.sendMessage(prompt, style).subscribe({
+    this.chatService.sendMessage(prompt, style, provider).subscribe({
       next: (response: GenerateResponse) => {
         this.isLoading.set(false);
         console.log('[App] Regenerated response:', response);
@@ -143,8 +155,9 @@ export class AppComponent {
             return {
               ...m,
               imageUrl: response.image_url,
-              originalPrompt: prompt, // Save inferred data for next time
-              originalStyle: style
+              originalPrompt: prompt,
+              originalStyle: style,
+              originalProvider: provider
             };
           }
           return m;
@@ -153,7 +166,8 @@ export class AppComponent {
       error: (err: any) => {
         this.isLoading.set(false);
         console.error('[App] Error regenerating:', err);
-        alert('Errore durante la rigenerazione dell\'immagine.');
+        const errMsg = err?.error?.detail || 'Errore durante la rigenerazione dell\'immagine.';
+        alert(errMsg);
 
         // Restore old image on error
         this.messages.update(msgs => msgs.map(m => {
@@ -189,22 +203,87 @@ export class AppComponent {
   confirmDraw() {
     const payload = this.pendingPrintPayload();
     if (payload) {
-      console.log('Sending to plotter:', payload);
+      this.isPrinting.set(true);
+      console.log('Sending to backend for processing and G-code:', payload);
       this.chatService.printImage(payload).subscribe({
-        next: () => {
-          alert('Disegno inviato correttamente al plotter!');
+        next: (res: PrintResponse) => {
+          this.isPrinting.set(false);
+          this.lastPrintResult.set(res);
           this.closeModal();
+          this.showComposer.set(false);
+          this.pendingImageUrl.set(null);
+
+          // Se il G-Code è presente nel payload, apriamo direttamente il simulatore
+          if (res.details?.gcode_content) {
+            this.simulatorGcode.set(res.details.gcode_content);
+            this.showSimulator.set(true);
+          } else if (res.details?.gcode_url) {
+            // Fallback: recuperiamo il file via HTTP
+            this.chatService.fetchGcode(res.details.gcode_url).subscribe({
+              next: (gcode) => {
+                this.simulatorGcode.set(gcode);
+                this.showSimulator.set(true);
+              },
+              error: () => {
+                this.showSuccessModal.set(true);
+              }
+            });
+          } else {
+            this.showSuccessModal.set(true);
+          }
         },
-        error: (err) => {
+        error: (err: any) => {
+          this.isPrinting.set(false);
           console.error('Error printing:', err);
-          alert('Errore invio al plotter. Controlla la console.');
-          // We close modal anyway? Or stick around?
+          alert('Errore durante l\'elaborazione del G-Code. Controlla la console.');
           this.closeModal();
         }
       });
     } else {
       this.closeModal();
     }
+  }
+
+  downloadFile(relativeUrl: string, filename: string) {
+    const url = `${this.chatService.getApiBaseUrl()}${relativeUrl}`;
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.target = '_blank';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  closeSuccessModal() {
+    this.showSuccessModal.set(false);
+  }
+
+  openSimulatorFromSuccess() {
+    const res = this.lastPrintResult();
+    if (!res) return;
+    this.showSuccessModal.set(false);
+
+    if (res.details?.gcode_content) {
+      this.simulatorGcode.set(res.details.gcode_content);
+      this.showSimulator.set(true);
+    } else if (res.details?.gcode_url) {
+      this.chatService.fetchGcode(res.details.gcode_url).subscribe({
+        next: (gcode) => {
+          this.simulatorGcode.set(gcode);
+          this.showSimulator.set(true);
+        },
+        error: (e) => console.error('Failed to load gcode', e)
+      });
+    }
+  }
+
+  closeSimulator() {
+    this.showSimulator.set(false);
+  }
+
+  getApiBaseUrl(): string {
+    return this.chatService.getApiBaseUrl();
   }
 
   closeModal() {

@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, signal, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, Input, Output, EventEmitter, signal, ElementRef, ViewChild, OnInit, AfterViewInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PrintPayload } from '../services/chat.service';
 
@@ -9,23 +9,23 @@ import { PrintPayload } from '../services/chat.service';
   templateUrl: './composer.component.html',
   styles: []
 })
-export class ComposerComponent implements AfterViewInit {
+export class ComposerComponent implements OnInit, AfterViewInit {
   @Input({ required: true }) imageUrl!: string;
   @Output() cancel = new EventEmitter<void>();
   @Output() print = new EventEmitter<PrintPayload>();
 
   @ViewChild('workspace') workspaceRef!: ElementRef;
 
-  // Workspace dimensions (calculated responsive)
-  workspaceWidth = 0;
-  workspaceHeight = 0;
+  // Workspace dimensions as reactive signals
+  workspaceWidth = signal(0);
+  workspaceHeight = signal(0);
 
-  // Image State
-  imgX = 0;
-  imgY = 0;
-  imgWidth = 200;
-  imgHeight = 200;
-  rotation = 0; // New rotation state
+  // Image State as reactive signals
+  imgX = signal(0);
+  imgY = signal(0);
+  imgWidth = signal(200);
+  imgHeight = signal(200);
+  rotation = signal(0);
 
   // Dragging Implementation
   isDragging = false;
@@ -41,63 +41,93 @@ export class ComposerComponent implements AfterViewInit {
   initialImgWidth = 0;
   initialImgHeight = 0;
 
+  ngOnInit() {
+    this.calculateWorkspaceSize();
+  }
 
   ngAfterViewInit() {
-    // Wrap in setTimeout to avoid ExpressionChangedAfterItHasBeenCheckedError
-    setTimeout(() => {
-      this.calculateWorkspaceSize();
-    });
-    window.addEventListener('resize', () => this.calculateWorkspaceSize());
+    // Re-verify dimensions once DOM is rendered
+    this.calculateWorkspaceSize();
+  }
+
+  @HostListener('window:resize')
+  onResize() {
+    this.calculateWorkspaceSize();
   }
 
   calculateWorkspaceSize() {
     // Fit A4 into available screen space with some padding
     const padding = 120; // top/bottom padding
-    const availableHeight = window.innerHeight - padding;
-    const availableWidth = window.innerWidth - 40;
+    const availableHeight = Math.max(window.innerHeight - padding, 200);
+    const availableWidth = Math.max(window.innerWidth - 40, 200);
 
     // A4 Ratio is 1 / 1.414 (approx 0.707)
     const a4Ratio = 210 / 297;
 
+    let w = 0;
+    let h = 0;
     if (availableHeight * a4Ratio <= availableWidth) {
-      this.workspaceHeight = availableHeight;
-      this.workspaceWidth = availableHeight * a4Ratio;
+      h = availableHeight;
+      w = availableHeight * a4Ratio;
     } else {
-      this.workspaceWidth = availableWidth;
-      this.workspaceHeight = availableWidth / a4Ratio;
+      w = availableWidth;
+      h = availableWidth / a4Ratio;
     }
 
-    console.log('[Composer] Workspace size:', this.workspaceWidth, this.workspaceHeight);
+    const roundedW = Math.round(w);
+    const roundedH = Math.round(h);
+
+    this.workspaceWidth.set(roundedW);
+    this.workspaceHeight.set(roundedH);
+
+    // If image is not yet centered or sized
+    if (this.imgWidth() === 200 && this.imgX() === 0 && this.imgY() === 0) {
+      this.centerImage(roundedW, roundedH);
+    }
+  }
+
+  centerImage(w?: number, h?: number) {
+    const width = w ?? this.workspaceWidth();
+    const height = h ?? this.workspaceHeight();
+    if (width > 0 && height > 0) {
+      const defaultSize = Math.round(width * 0.5);
+      this.imgWidth.set(defaultSize);
+      this.imgHeight.set(defaultSize);
+      this.imgX.set(Math.round((width - defaultSize) / 2));
+      this.imgY.set(Math.round((height - defaultSize) / 2));
+    }
   }
 
   onImageLoad() {
-    // Center image initially safely
-    if (this.workspaceWidth > 0 && this.workspaceHeight > 0) {
-      // Default size: 50% of width
-      this.imgWidth = this.workspaceWidth * 0.5;
-      this.imgHeight = this.imgWidth; // Assume square for now, or aspect ratio of image?
-
-      this.imgX = (this.workspaceWidth - this.imgWidth) / 2;
-      this.imgY = (this.workspaceHeight - this.imgHeight) / 2;
-    }
+    this.centerImage();
   }
 
   onPrint() {
-    // Calculate millimeters
-    // A4 is 210mm width.
-    const mmPerPixel = 210 / this.workspaceWidth;
+    const w = this.workspaceWidth();
+    const mmPerPixel = 210 / (w || 1);
 
     const payload: PrintPayload = {
       imageUrl: this.imageUrl,
-      x_mm: this.imgX * mmPerPixel,
-      y_mm: this.imgY * mmPerPixel,
-      width_mm: this.imgWidth * mmPerPixel,
-      height_mm: this.imgHeight * mmPerPixel,
-      rotation: this.rotation // Emit rotation
+      x_mm: this.imgX() * mmPerPixel,
+      y_mm: this.imgY() * mmPerPixel,
+      width_mm: this.imgWidth() * mmPerPixel,
+      height_mm: this.imgHeight() * mmPerPixel,
+      rotation: this.rotation()
     };
 
     console.log('[Composer] Print Payload (mm):', payload);
     this.print.emit(payload);
+  }
+
+  rotate(deg: number) {
+    let r = (this.rotation() + deg) % 360;
+    if (r < 0) r += 360;
+    this.rotation.set(r);
+  }
+
+  resetTransform() {
+    this.rotation.set(0);
+    this.centerImage();
   }
 
   // --- Dragging Logic ---
@@ -107,27 +137,25 @@ export class ComposerComponent implements AfterViewInit {
     this.isDragging = true;
     this.dragStartX = event.clientX;
     this.dragStartY = event.clientY;
-    this.initialImgX = this.imgX;
-    this.initialImgY = this.imgY;
+    this.initialImgX = this.imgX();
+    this.initialImgY = this.imgY();
   }
 
   onMouseMove(event: MouseEvent) {
     if (this.isDragging) {
       const dx = event.clientX - this.dragStartX;
       const dy = event.clientY - this.dragStartY;
-      this.imgX = this.initialImgX + dx;
-      this.imgY = this.initialImgY + dy;
+      this.imgX.set(this.initialImgX + dx);
+      this.imgY.set(this.initialImgY + dy);
     } else if (this.isResizing) {
       const dx = event.clientX - this.resizeStartX;
-
       const scaleFactor = (this.initialImgWidth + dx) / this.initialImgWidth;
 
-      this.imgWidth = this.initialImgWidth * scaleFactor;
-      this.imgHeight = this.initialImgHeight * scaleFactor;
+      const newWidth = Math.max(50, Math.round(this.initialImgWidth * scaleFactor));
+      const newHeight = Math.max(50, Math.round(this.initialImgHeight * scaleFactor));
 
-      // Min size check
-      if (this.imgWidth < 50) this.imgWidth = 50;
-      if (this.imgHeight < 50) this.imgHeight = 50;
+      this.imgWidth.set(newWidth);
+      this.imgHeight.set(newHeight);
     }
   }
 
@@ -143,7 +171,7 @@ export class ComposerComponent implements AfterViewInit {
     this.isResizing = true;
     this.resizeStartX = event.clientX;
     this.resizeStartY = event.clientY;
-    this.initialImgWidth = this.imgWidth;
-    this.initialImgHeight = this.imgHeight;
+    this.initialImgWidth = this.imgWidth();
+    this.initialImgHeight = this.imgHeight();
   }
 }

@@ -137,13 +137,23 @@
       </div>
 
       <div class="flex gap-3">
-        <button (click)="closeModal()"
-          class="flex-1 px-4 py-3 rounded-xl font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+        <button (click)="closeModal()" [disabled]="isPrinting()"
+          class="flex-1 px-4 py-3 rounded-xl font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50">
           Annulla
         </button>
-        <button (click)="confirmDraw()"
-          class="flex-1 px-4 py-3 rounded-xl font-medium text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98]">
-          Avvia Macchina
+        <button (click)="confirmDraw()" [disabled]="isPrinting()"
+          class="flex-1 px-4 py-3 rounded-xl font-medium text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+          @if (isPrinting()) {
+          <span class="flex items-center justify-center gap-2">
+            <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Elaborazione...
+          </span>
+          } @else {
+          Genera G-Code
+          }
         </button>
       </div>
     </div>
@@ -196,4 +206,114 @@
     </div>
   </div>
 </div>
+}
+
+<!-- Success / Download Modal -->
+@if (showSuccessModal() && lastPrintResult()) {
+<div class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+  <!-- Backdrop -->
+  <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" (click)="closeSuccessModal()"></div>
+
+  <!-- Modal Card -->
+  <div
+    class="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 animate-in fade-in zoom-in-95 duration-200">
+
+    <!-- Header Gradient -->
+    <div class="h-2 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-500"></div>
+
+    <div class="p-8 text-center">
+      <div
+        class="mx-auto mb-4 w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-sm">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </div>
+
+      <h2 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
+        G-Code Generato!
+      </h2>
+      <p class="text-zinc-500 dark:text-zinc-400 text-sm mt-1">
+        La vettorializzazione e il calcolo dei percorsi per A4 sono completati.
+      </p>
+
+      <!-- Details Box -->
+      <div
+        class="my-6 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800 text-left space-y-2.5 text-sm">
+        <div class="flex justify-between items-center text-zinc-600 dark:text-zinc-400">
+          <span>Comandi generati:</span>
+          <span class="font-semibold px-2 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-mono text-xs">
+            {{ lastPrintResult()!.details.commands }} linee
+          </span>
+        </div>
+        <div class="flex justify-between items-center text-zinc-600 dark:text-zinc-400">
+          <span>File G-Code:</span>
+          <span class="font-mono text-xs text-zinc-700 dark:text-zinc-300 truncate max-w-[200px]" [title]="lastPrintResult()!.details.gcode">
+            {{ lastPrintResult()!.details.gcode }}
+          </span>
+        </div>
+        <div class="flex justify-between items-center text-zinc-600 dark:text-zinc-400">
+          <span>File SVG:</span>
+          <span class="font-mono text-xs text-zinc-700 dark:text-zinc-300 truncate max-w-[200px]" [title]="lastPrintResult()!.details.svg">
+            {{ lastPrintResult()!.details.svg }}
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <!-- Open Simulator Button -->
+        <button (click)="openSimulatorFromSuccess()"
+          class="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-medium text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-500/25 transition-all active:scale-[0.98]">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          Apri Simulatore Visivo G-Code
+        </button>
+
+        <!-- Download G-Code Button -->
+        <button (click)="downloadFile(lastPrintResult()!.details.gcode_url, lastPrintResult()!.details.gcode)"
+          class="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-medium text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-lg shadow-emerald-500/25 transition-all active:scale-[0.98]">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" x2="12" y1="15" y2="3" />
+          </svg>
+          Scarica File G-Code (.gcode)
+        </button>
+
+        <!-- Download SVG Button -->
+        <button (click)="downloadFile(lastPrintResult()!.details.svg_url, lastPrintResult()!.details.svg)"
+          class="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-medium text-zinc-700 dark:text-zinc-300 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" x2="12" y1="15" y2="3" />
+          </svg>
+          Scarica Vettoriale SVG
+        </button>
+
+        <button (click)="closeSuccessModal()"
+          class="w-full px-4 py-2 mt-1 rounded-xl text-sm font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors">
+          Chiudi
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+}
+
+<!-- G-Code Simulator Modal -->
+@if (showSimulator() && lastPrintResult()) {
+<app-simulator
+  [gcodeText]="simulatorGcode()"
+  [gcodeUrl]="lastPrintResult()!.details.gcode_url"
+  [gcodeFilename]="lastPrintResult()!.details.gcode"
+  [svgUrl]="lastPrintResult()!.details.svg_url"
+  [svgFilename]="lastPrintResult()!.details.svg"
+  [apiBaseUrl]="getApiBaseUrl()"
+  (close)="closeSimulator()">
+</app-simulator>
 }

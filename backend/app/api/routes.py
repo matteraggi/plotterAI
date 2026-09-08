@@ -14,7 +14,16 @@ router = APIRouter()
 # --- Modelli Pydantic ---
 class GenerateRequest(BaseModel):
     prompt: str
-    complexity: str = "simple"
+    complexity: str | None = None
+    style: str | None = None
+    provider: str | None = None
+
+    def resolved_complexity(self) -> str:
+        if self.complexity in ("simple", "complex"):
+            return self.complexity
+        if self.style == "illustration":
+            return "complex"
+        return "simple"
 
 class GenerateResponse(BaseModel):
     image_url: str
@@ -37,8 +46,13 @@ def health_check():
 @router.post("/generate", response_model=GenerateResponse)
 async def generate_image(request: GenerateRequest, req: Request):
     try:
-        # Passiamo la complexity al service (che la userà nel system prompt)
-        image_result = await image_generation_service.generate_image(request.prompt, request.complexity)
+        # Passiamo la complexity e il provider al service
+        complexity = request.resolved_complexity()
+        image_result = await image_generation_service.generate_image(
+            request.prompt, 
+            complexity, 
+            request.provider
+        )
         
         if image_result and image_result.startswith("/static"):
             base_url = str(req.base_url).rstrip("/")
@@ -102,12 +116,19 @@ def print_image(request: PrintRequest):
         # D. Invio ai motori (su Raspberry Pi)
         # gcode_service.execute_plot(gcode_data) # Questo muoverà i GPIO
 
+        gcode_filename = f"{Path(svg_path).stem}.gcode"
+        num_commands = len(gcode_data.splitlines()) if isinstance(gcode_data, str) else len(gcode_data)
+
         return {
             "status": "success", 
-            "message": "Image processed and sent to plotter",
+            "message": "Image processed and G-code generated successfully",
             "details": {
                 "svg": os.path.basename(svg_path),
-                "commands": len(gcode_data)
+                "svg_url": f"/static/{os.path.basename(svg_path)}",
+                "gcode": gcode_filename,
+                "gcode_url": f"/static/{gcode_filename}",
+                "gcode_content": gcode_data,
+                "commands": num_commands
             }
         }
 

@@ -1,6 +1,89 @@
 <div
     class="fixed bottom-0 left-0 w-full bg-white dark:bg-zinc-950 p-4 pb-6 border-t border-zinc-200 dark:border-zinc-800">
-    <div class="max-w-screen-md mx-auto relative flex items-end gap-3">
+    <div class="max-w-screen-md mx-auto">
+        <!-- Model Selection Pills -->
+        <div class="flex items-center gap-2 mb-2 px-1 text-xs select-none flex-wrap">
+            <span class="text-zinc-400 font-medium mr-0.5 flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+                </svg>
+                Modello:
+            </span>
+
+            <button type="button" (click)="setProvider('google')"
+                class="px-2.5 py-1 rounded-lg font-medium transition-all flex items-center gap-1.5 border cursor-pointer"
+                [class.bg-emerald-50]="provider === 'google'" [class.text-emerald-700]="provider === 'google'"
+                [class.border-emerald-300]="provider === 'google'" [class.dark:bg-emerald-950/50]="provider === 'google'"
+                [class.dark:text-emerald-300]="provider === 'google'" [class.dark:border-emerald-800]="provider === 'google'"
+                [class.bg-zinc-100]="provider !== 'google'" [class.text-zinc-500]="provider !== 'google'"
+                [class.border-transparent]="provider !== 'google'" [class.dark:bg-zinc-900]="provider !== 'google'"
+                [class.dark:text-zinc-400]="provider !== 'google'">
+                <span>Google Imagen 3</span>
+                <span class="text-[10px] px-1 py-0.2 rounded font-semibold bg-emerald-200/80 dark:bg-emerald-800 text-emerald-800 dark:text-emerald-200">Gratis</span>
+            </button>
+
+            <button type="button" (click)="setProvider('flux')"
+                class="px-2.5 py-1 rounded-lg font-medium transition-all flex items-center gap-1.5 border cursor-pointer"
+                [class.bg-purple-50]="provider === 'flux'" [class.text-purple-700]="provider === 'flux'"
+                [class.border-purple-300]="provider === 'flux'" [class.dark:bg-purple-950/50]="provider === 'flux'"
+                [class.dark:text-purple-300]="provider === 'flux'" [class.dark:border-purple-800]="provider === 'flux'"
+                [class.bg-zinc-100]="provider !== 'flux'" [class.text-zinc-500]="provider !== 'flux'"
+                [class.border-transparent]="provider !== 'flux'" [class.dark:bg-zinc-900]="provider !== 'flux'"
+                [class.dark:text-zinc-400]="provider !== 'flux'">
+                <span>FLUX.1 Schnell</span>
+                <span class="text-[10px] px-1 py-0.2 rounded font-semibold bg-purple-200/80 dark:bg-purple-800 text-purple-800 dark:text-purple-200">Veloce</span>
+            </button>
+
+            <button type="button" (click)="setProvider('openai')"
+                class="px-2.5 py-1 rounded-lg font-medium transition-all flex items-center gap-1.5 border cursor-pointer"
+                [class.bg-indigo-50]="provider === 'openai'" [class.text-indigo-700]="provider === 'openai'"
+                [class.border-indigo-300]="provider === 'openai'" [class.dark:bg-indigo-950/50]="provider === 'openai'"
+                [class.dark:text-indigo-300]="provider === 'openai'" [class.dark:border-indigo-800]="provider === 'openai'"
+                [class.bg-zinc-100]="provider !== 'openai'" [class.text-zinc-500]="provider !== 'openai'"
+                [class.border-transparent]="provider !== 'openai'" [class.dark:bg-zinc-900]="provider !== 'openai'"
+                [class.dark:text-zinc-400]="provider !== 'openai'">
+                <span>OpenAI</span>
+            </button>
+
+            <button type="button" (click)="setProvider('novita')"
+                class="px-2.5 py-1 rounded-lg font-medium transition-all flex items-center gap-1.5 border cursor-pointer"
+                [class.bg-rose-50]="provider === 'novita'" [class.text-rose-700]="provider === 'novita'"
+                [class.border-rose-300]="provider === 'novita'" [class.dark:bg-rose-950/50]="provider === 'novita'"
+                [class.dark:text-rose-300]="provider === 'novita'" [class.dark:border-rose-800]="provider === 'novita'"
+                [class.bg-zinc-100]="provider !== 'novita'" [class.text-zinc-500]="provider !== 'novita'"
+                [class.border-transparent]="provider !== 'novita'" [class.dark:bg-zinc-900]="provider !== 'novita'"
+                [class.dark:text-zinc-400]="provider !== 'novita'">
+                <span>Novita AI</span>
+                <span class="text-[10px] px-1 py-0.2 rounded font-semibold bg-rose-200/80 dark:bg-rose-800 text-rose-800 dark:text-rose-200">Uncensored</span>
+            </button>
+        </div>
+
+        <!-- Alert Suggerimento Lingua per Novita AI -->
+        @if (provider === 'novita' && showNovitaTip) {
+        <div class="mb-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-xs flex items-center justify-between gap-2 transition-all">
+            <div class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-amber-600 dark:text-amber-400">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="16" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+                <span>
+                    <strong>Consiglio:</strong> Questo modello senza filtri funziona con massima precisione descrivendo il soggetto in <strong>lingua inglese</strong> (es. <em>"an anatomical sketch of..."</em>, <em>"a line drawing of..."</em>).
+                </span>
+            </div>
+            <button type="button" (click)="dismissNovitaTip()" class="text-amber-500 hover:text-amber-700 dark:hover:text-amber-300 p-0.5 rounded cursor-pointer transition-colors" title="Chiudi avviso">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                </svg>
+            </button>
+        </div>
+        }
+
+        <div class="relative flex items-end gap-3">
 
         <!-- Style Toggle -->
         <div class="relative pb-2">
@@ -32,7 +115,7 @@
 
         <div class="relative flex-1">
             <textarea [(ngModel)]="prompt" (keydown.enter)="onEnter($event)"
-                placeholder="Chiedi di disegnare qualcosa..."
+                [placeholder]="provider === 'novita' ? 'Descrivi il soggetto (consigliato in inglese, es. a detailed line art of...)' : 'Chiedi di disegnare qualcosa...'"
                 class="w-full bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 rounded-2xl pl-4 pr-12 py-3.5 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 resize-none overflow-hidden min-h-[52px] max-h-32"
                 rows="1"></textarea>
 

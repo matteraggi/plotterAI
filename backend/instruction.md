@@ -1,3 +1,4 @@
 # to start the backend
-& C:\Users\matte\Code\unibo_deep_learning\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --reload
+cd backend
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload --port 8000
