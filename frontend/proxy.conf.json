@@ -1,0 +1,26 @@
+{
+  "/health": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/generate": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/print": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/static": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/plotter": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  },
+  "/api": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false
+  }
+}

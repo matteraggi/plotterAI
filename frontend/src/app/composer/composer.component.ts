@@ -27,6 +27,7 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   imgWidth = signal(200);
   imgHeight = signal(200);
   rotation = signal(0);
+  private hasRestoredLayout = false;
 
   // Pen & Path Calibration State (Defaults equal to current backend hardcodes)
   penWidth = signal<number>(0.5); // Default: 0.5 mm (Media / Standard Bic)
@@ -53,6 +54,7 @@ export class ComposerComponent implements OnInit, AfterViewInit {
       if (this.initialSettings.pen_width_mm !== undefined) this.penWidth.set(this.initialSettings.pen_width_mm);
       if (this.initialSettings.fill_mode !== undefined) this.fillMode.set(this.initialSettings.fill_mode);
       if (this.initialSettings.epsilon !== undefined) this.curveFidelity.set(this.initialSettings.epsilon);
+      if (this.initialSettings.rotation !== undefined) this.rotation.set(this.initialSettings.rotation);
     }
     this.calculateWorkspaceSize();
   }
@@ -124,8 +126,23 @@ export class ComposerComponent implements OnInit, AfterViewInit {
     this.workspaceWidth.set(roundedW);
     this.workspaceHeight.set(roundedH);
 
-    // If image is not yet centered or sized
-    if (this.imgWidth() === 200 && this.imgX() === 0 && this.imgY() === 0) {
+    // Restore saved mm layout when returning from Simulator
+    if (
+      !this.hasRestoredLayout &&
+      roundedW > 0 &&
+      this.initialSettings?.x_mm !== undefined &&
+      this.initialSettings?.y_mm !== undefined &&
+      this.initialSettings?.width_mm !== undefined &&
+      this.initialSettings?.height_mm !== undefined
+    ) {
+      const pxPerMm = roundedW / 210;
+      this.imgX.set(Math.round(this.initialSettings.x_mm * pxPerMm));
+      this.imgY.set(Math.round(this.initialSettings.y_mm * pxPerMm));
+      this.imgWidth.set(Math.max(50, Math.round(this.initialSettings.width_mm * pxPerMm)));
+      this.imgHeight.set(Math.max(50, Math.round(this.initialSettings.height_mm * pxPerMm)));
+      this.hasRestoredLayout = true;
+    } else if (!this.hasRestoredLayout && this.imgWidth() === 200 && this.imgX() === 0 && this.imgY() === 0) {
+      // If image is not yet centered or sized
       this.centerImage(roundedW, roundedH);
     }
   }
@@ -143,7 +160,9 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   }
 
   onImageLoad() {
-    this.centerImage();
+    if (!this.hasRestoredLayout) {
+      this.centerImage();
+    }
   }
 
   onPrint() {

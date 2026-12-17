@@ -1,0 +1,25 @@
+[Unit]
+Description=PlotterAI - Pen Plotter CNC Web App & GPIO Controller
+After=network-online.target pigpiod.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=matteraggi
+Group=matteraggi
+# Aggiorna questi percorsi se il repository si trova altrove (deploy/setup_pi.sh lo fa in automatico)
+WorkingDirectory=/home/matteraggi/plotterAI/backend
+EnvironmentFile=-/home/matteraggi/plotterAI/backend/.env
+Environment=PYTHONUNBUFFERED=1
+# IMPORTANTE: --workers 1 obbligatorio perché PlotterController gestisce direttamente i pin GPIO
+ExecStart=/home/matteraggi/plotterAI/backend/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+Restart=on-failure
+RestartSec=3
+
+# Per esporre su porta 80 (URL pulito http://plotterpi.local senza :8000):
+# 1) Decommenta la riga seguente
+# 2) Cambia --port 8000 in --port 80 in ExecStart
+# AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

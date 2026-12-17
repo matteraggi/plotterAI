@@ -1,4 +1,4 @@
-<app-header />
+<app-header (openPlotterControl)="openPlotterControl()" />
 
 <main class="w-full max-w-screen-xl mx-auto flex flex-col min-h-[calc(100vh-64px)] pb-32 pt-6 px-4">
 
@@ -65,7 +65,7 @@
 <!-- Composer View -->
 @if (showComposer() && pendingImageUrl()) {
 <app-composer [imageUrl]="pendingImageUrl()!"
-  [initialSettings]="pendingPrintPayload() ?? undefined"
+  [initialSettings]="getComposerInitialSettings()"
   (cancel)="handleComposerCancel()"
   (print)="handleComposerPrint($event)"></app-composer>
 }
@@ -316,10 +316,16 @@
   [svgUrl]="lastPrintResult()!.details.svg_url"
   [svgFilename]="lastPrintResult()!.details.svg"
   [apiBaseUrl]="getApiBaseUrl()"
-  [penWidthMm]="pendingPrintPayload()?.pen_width_mm ?? 0.5"
-  [fillMode]="pendingPrintPayload()?.fill_mode ?? 'hybrid'"
-  [epsilon]="pendingPrintPayload()?.epsilon ?? 1.2"
+  [penWidthMm]="lastPrintPayload()?.pen_width_mm ?? 0.5"
+  [fillMode]="lastPrintPayload()?.fill_mode ?? 'hybrid'"
+  [epsilon]="lastPrintPayload()?.epsilon ?? 1.2"
   (editParameters)="handleSimulatorEditParameters()"
+  (openPlotterControl)="openPlotterControl()"
   (close)="closeSimulator()">
 </app-simulator>
+}
+
+<!-- Plotter Hardware Control & Calibration Modal -->
+@if (showPlotterControl()) {
+<app-plotter-control (close)="closePlotterControl()"></app-plotter-control>
 }

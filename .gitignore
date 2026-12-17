@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+deploy/plotter_qr.html
+deploy/plotter_qr.svg

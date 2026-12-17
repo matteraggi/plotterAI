@@ -1,5 +1,6 @@
 .venv
 .env
+plotter_config.json
 __pycache__/
 *.pyc
 *.pyo

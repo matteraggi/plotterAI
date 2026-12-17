@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { PlotterService } from '../services/plotter.service';
 
 export interface GCodeSegment {
   type: 'draw' | 'travel';
@@ -53,13 +54,19 @@ export class SimulatorComponent implements OnInit, AfterViewInit, OnDestroy, OnC
   @Input() gcodeFilename: string = '';
   @Input() svgUrl: string = '';
   @Input() svgFilename: string = '';
-  @Input() apiBaseUrl: string = 'http://localhost:8000';
+  @Input() apiBaseUrl: string = '';
   @Input() penWidthMm: number = 0.5;
   @Input() fillMode: string = 'hybrid';
   @Input() epsilon: number = 1.2;
 
   @Output() close = new EventEmitter<void>();
   @Output() editParameters = new EventEmitter<void>();
+  @Output() openPlotterControl = new EventEmitter<void>();
+
+  isStartingPlot = signal(false);
+  plotFeedbackError = signal<string | null>(null);
+
+  constructor(public plotter: PlotterService) {}
 
   @ViewChild('plotterCanvas', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('canvasContainer', { static: false }) containerRef!: ElementRef<HTMLDivElement>;
@@ -516,5 +523,42 @@ export class SimulatorComponent implements OnInit, AfterViewInit, OnDestroy, OnC
   handleClose() {
     this.pause();
     this.close.emit();
+  }
+
+  get isPlotterActive(): boolean {
+    const st = this.plotter.status()?.state;
+    return st === 'printing' || st === 'paused' || st === 'stopping';
+  }
+
+  startPhysicalPrint() {
+    this.plotFeedbackError.set(null);
+    this.isStartingPlot.set(true);
+    const payload = this.gcodeFilename
+      ? { gcode_filename: this.gcodeFilename, job_name: this.gcodeFilename }
+      : { gcode_content: this.gcodeText, job_name: this.gcodeFilename || 'plot.gcode' };
+
+    this.plotter.startPrint(payload).subscribe({
+      next: () => {
+        this.isStartingPlot.set(false);
+      },
+      error: (err) => {
+        this.isStartingPlot.set(false);
+        this.plotFeedbackError.set(
+          err?.error?.detail || 'Impossibile avviare la stampa sul plotter.'
+        );
+      }
+    });
+  }
+
+  pausePhysicalPrint() {
+    this.plotter.pause().subscribe({ error: () => {} });
+  }
+
+  resumePhysicalPrint() {
+    this.plotter.resume().subscribe({ error: () => {} });
+  }
+
+  stopPhysicalPrint() {
+    this.plotter.stop().subscribe({ error: () => {} });
   }
 }

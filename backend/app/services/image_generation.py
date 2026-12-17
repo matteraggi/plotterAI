@@ -3,6 +3,7 @@ import base64
 import time
 import os
 import asyncio
+from pathlib import Path
 import httpx
 from app.core.config import settings
 from app.core.prompts import build_prompt, PLOTTER_SYSTEM_PROMPT, PRESET_SIMPLE, PRESET_COMPLEX
@@ -28,7 +29,7 @@ class ImageGenerationService:
         selected_provider = (provider or self._determine_provider()).lower()
         full_prompt = build_prompt(prompt=prompt, provider=selected_provider, complexity=complexity)
         
-        static_dir = "backend/app/static" if os.path.exists("backend/app/static") else "app/static"
+        static_dir = str(Path(__file__).resolve().parent.parent / "static")
         os.makedirs(static_dir, exist_ok=True)
         timestamp = int(time.time() * 1000)
         filename = f"generated_{timestamp}.png"

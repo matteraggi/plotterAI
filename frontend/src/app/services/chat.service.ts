@@ -35,7 +35,8 @@ export interface PrintResponse {
     providedIn: 'root'
 })
 export class ChatService {
-    private apiUrl = 'http://localhost:8000';
+    // Empty base URL uses same-origin relative paths (works via FastAPI on Raspberry Pi and via Angular dev proxy)
+    private apiUrl = '';
 
     constructor(private http: HttpClient) { }
 

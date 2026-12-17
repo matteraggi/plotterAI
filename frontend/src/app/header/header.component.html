@@ -1,8 +1,38 @@
 <header
     class="sticky top-0 z-50 w-full backdrop-blur-md bg-white/70 dark:bg-zinc-900/70 border-b border-zinc-200 dark:border-zinc-800">
-    <div class="max-w-screen-xl mx-auto flex items-center justify-center h-16 px-4">
+    <div class="max-w-screen-xl mx-auto relative flex items-center justify-center h-16 px-4">
         <h1 class="text-xl font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 bg-clip-text text-transparent">
             plotterAI
         </h1>
+
+        <button type="button" (click)="openPlotterControl.emit()" title="Apri Controllo & Calibrazione Plotter"
+            class="absolute right-4 flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer bg-white/90 hover:bg-zinc-50 dark:bg-zinc-800/90 dark:hover:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 shadow-sm">
+            @if (!plotter.isConnected()) {
+            <span class="w-2 h-2 rounded-full bg-zinc-400"></span>
+            <span class="hidden sm:inline">Plotter</span>
+            } @else if (plotter.status(); as st) {
+            <span class="w-2 h-2 rounded-full"
+                [class.bg-emerald-500]="st.state === 'idle'"
+                [class.bg-indigo-500]="st.state === 'printing'" [class.animate-pulse]="st.state === 'printing'"
+                [class.bg-amber-500]="st.state === 'paused'"
+                [class.bg-rose-500]="st.state === 'error' || st.state === 'stopping'"></span>
+            @if (st.state === 'printing') {
+            <span class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+                {{ st.job.progress_percent }}%
+            </span>
+            } @else if (st.state === 'paused') {
+            <span class="font-semibold text-amber-600 dark:text-amber-400">Pausa</span>
+            } @else if (st.state === 'error') {
+            <span class="font-semibold text-rose-600 dark:text-rose-400">Errore</span>
+            } @else {
+            <span class="hidden sm:inline">Plotter</span>
+            @if (st.simulated) {
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
+                Dry-Run
+            </span>
+            }
+            }
+            }
+        </button>
     </div>
 </header>

@@ -1,9 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { PlotterService } from '../services/plotter.service';
 
 @Component({
   selector: 'app-header',
   standalone: true,
+  imports: [CommonModule],
   templateUrl: './header.component.html',
   styles: []
 })
-export class HeaderComponent { }
+export class HeaderComponent {
+  @Output() openPlotterControl = new EventEmitter<void>();
+
+  constructor(public plotter: PlotterService) {}
+}

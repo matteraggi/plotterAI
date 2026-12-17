@@ -1,19 +1,29 @@
-import { Component, signal, effect } from '@angular/core';
+import { Component, signal, effect, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeaderComponent } from './header/header.component';
 import { ChatInputComponent, ModelProvider } from './chat-input/chat-input.component';
 import { ChatMessageComponent, ChatMessage } from './chat-message/chat-message.component';
 import { ChatService, GenerateResponse, PrintPayload, PrintResponse } from './services/chat.service';
+import { PlotterService } from './services/plotter.service';
 import { ComposerComponent } from './composer/composer.component';
 import { SimulatorComponent } from './simulator/simulator.component';
+import { PlotterControlComponent } from './plotter-control/plotter-control.component';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, HeaderComponent, ChatInputComponent, ChatMessageComponent, ComposerComponent, SimulatorComponent],
+  imports: [
+    CommonModule,
+    HeaderComponent,
+    ChatInputComponent,
+    ChatMessageComponent,
+    ComposerComponent,
+    SimulatorComponent,
+    PlotterControlComponent
+  ],
   templateUrl: './app.component.html'
 })
-export class AppComponent {
+export class AppComponent implements OnInit, OnDestroy {
   messages = signal<ChatMessage[]>([]);
   isLoading = signal(false);
   showDrawModal = signal(false);
@@ -27,12 +37,17 @@ export class AppComponent {
   showSuccessModal = signal(false);
   isPrinting = signal(false);
   lastPrintResult = signal<PrintResponse | null>(null);
+  lastPrintPayload = signal<PrintPayload | null>(null);
 
-  // G-Code Simulator Signals
+  // G-Code Simulator & Plotter Control Signals
   showSimulator = signal(false);
   simulatorGcode = signal<string>('');
+  showPlotterControl = signal(false);
 
-  constructor(private chatService: ChatService) {
+  constructor(
+    private chatService: ChatService,
+    private plotterService: PlotterService
+  ) {
     // Restore history
     const saved = localStorage.getItem('plotter_chat_history');
     if (saved) {
@@ -47,6 +62,22 @@ export class AppComponent {
     effect(() => {
       localStorage.setItem('plotter_chat_history', JSON.stringify(this.messages()));
     });
+  }
+
+  ngOnInit(): void {
+    this.plotterService.startPolling();
+  }
+
+  ngOnDestroy(): void {
+    this.plotterService.stopPolling();
+  }
+
+  openPlotterControl(): void {
+    this.showPlotterControl.set(true);
+  }
+
+  closePlotterControl(): void {
+    this.showPlotterControl.set(false);
   }
 
   handleSend(payload: { prompt: string, style: 'icon' | 'illustration', provider: ModelProvider }) {
@@ -209,6 +240,7 @@ export class AppComponent {
         next: (res: PrintResponse) => {
           this.isPrinting.set(false);
           this.lastPrintResult.set(res);
+          this.lastPrintPayload.set(payload);
           this.closeModal();
           this.showComposer.set(false);
           this.pendingImageUrl.set(null);
@@ -245,13 +277,27 @@ export class AppComponent {
   }
 
   handleSimulatorEditParameters() {
-    const payload = this.pendingPrintPayload();
+    const payload = this.lastPrintPayload();
     if (payload?.imageUrl) {
       this.pendingImageUrl.set(payload.imageUrl);
     }
     this.showSimulator.set(false);
     this.showSuccessModal.set(false);
     this.showComposer.set(true);
+  }
+
+  getComposerInitialSettings(): Partial<PrintPayload> | undefined {
+    const last = this.lastPrintPayload();
+    const img = this.pendingImageUrl();
+    if (!last) return undefined;
+    if (last.imageUrl === img) {
+      return last;
+    }
+    return {
+      pen_width_mm: last.pen_width_mm,
+      fill_mode: last.fill_mode,
+      epsilon: last.epsilon
+    };
   }
 
   downloadFile(relativeUrl: string, filename: string) {

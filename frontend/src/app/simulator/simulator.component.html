@@ -252,29 +252,111 @@
         </div>
       </div>
 
-      <!-- 3. Export & Action Buttons -->
+      <!-- 3. Physical Plotter Control & Export Buttons -->
       <div class="space-y-2.5 pt-2">
-        <button (click)="downloadGcode()"
-          class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-medium text-sm text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg shadow-emerald-600/25 transition-all active:scale-[0.98]">
+        <!-- Live Plotter Execution Card -->
+        @if (isPlotterActive) {
+          @if (plotter.status(); as pst) {
+        <div class="p-3.5 rounded-2xl bg-indigo-950/60 border border-indigo-500/40 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-indigo-200 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full"
+                [class.bg-emerald-400]="pst.state === 'printing'" [class.animate-pulse]="pst.state === 'printing'"
+                [class.bg-amber-400]="pst.state === 'paused'"></span>
+              {{ pst.state === 'paused' ? 'Plotter in pausa' : (pst.simulated ? 'Stampa Dry-Run...' : 'Stampa su Plotter...') }}
+            </span>
+            <span class="font-mono font-bold text-emerald-400">{{ pst.job.progress_percent }}%</span>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-300"
+              [style.width.%]="pst.job.progress_percent"></div>
+          </div>
+
+          <div class="flex justify-between text-[11px] font-mono text-zinc-400">
+            <span>X {{ pst.position.x_mm.toFixed(1) }} • Y {{ pst.position.y_mm.toFixed(1) }} mm</span>
+            <span>Riga {{ pst.job.current_line }}/{{ pst.job.total_lines }}</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            @if (pst.state === 'printing') {
+            <button (click)="pausePhysicalPrint()"
+              class="py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-semibold cursor-pointer">
+              Pausa
+            </button>
+            } @else if (pst.state === 'paused') {
+            <button (click)="resumePhysicalPrint()"
+              class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">
+              Riprendi
+            </button>
+            }
+            <button (click)="stopPhysicalPrint()"
+              class="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-md shadow-rose-600/25 cursor-pointer">
+              STOP Emergenza
+            </button>
+          </div>
+        </div>
+          }
+        } @else {
+        <!-- Primary Print Button -->
+        <button (click)="startPhysicalPrint()" [disabled]="isStartingPlot() || !gcodeText"
+          class="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 shadow-lg shadow-indigo-600/30 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
+            <path d="m12 19 7-7 3 3-7 7-3-3z" />
+            <path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+            <path d="m2 2 7.586 7.586" />
           </svg>
-          Scarica File G-Code (.gcode)
+          @if (isStartingPlot()) {
+          Avvio stampa...
+          } @else if (plotter.status()?.simulated) {
+          Avvia Stampa (Dry-Run)
+          } @else {
+          Stampa sul Plotter
+          }
         </button>
 
-        <button (click)="downloadSvg()"
-          class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-medium text-xs text-zinc-300 bg-zinc-800 hover:bg-zinc-700/80 transition-colors">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          Scarica Vettoriale (.svg)
+        <button (click)="openPlotterControl.emit()"
+          class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 transition-colors cursor-pointer">
+          Controllo Jog / Imposta Origine (0,0)
         </button>
+        }
+
+        @if (plotFeedbackError()) {
+        <div class="p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-300 text-xs">
+          {{ plotFeedbackError() }}
+        </div>
+        }
+
+        @if (!isPlotterActive && plotter.status()?.job?.outcome === 'completed' && plotter.status()?.job?.name === gcodeFilename) {
+        <div class="p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs text-center font-medium">
+          Stampa completata in {{ plotter.status()!.job.elapsed_s }}s!
+        </div>
+        }
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button (click)="downloadGcode()"
+            class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-medium text-xs text-white bg-emerald-600/90 hover:bg-emerald-500 transition-colors cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+            G-Code
+          </button>
+
+          <button (click)="downloadSvg()"
+            class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-medium text-xs text-zinc-300 bg-zinc-800 hover:bg-zinc-700/80 transition-colors cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+            SVG
+          </button>
+        </div>
       </div>
 
     </div>

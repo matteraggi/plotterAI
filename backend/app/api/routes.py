@@ -57,11 +57,8 @@ async def generate_image(request: GenerateRequest, req: Request):
             request.provider
         )
         
-        if image_result and image_result.startswith("/static"):
-            base_url = str(req.base_url).rstrip("/")
-            image_url = f"{base_url}{image_result}"
-        else:
-            image_url = image_result
+        # Restituiamo path relativo /static/... così funziona su qualsiasi host/IP (plotterpi.local, QR code, dev proxy)
+        image_url = image_result
 
         return GenerateResponse(image_url=image_url, prompt=request.prompt)
     except Exception as e:
@@ -83,8 +80,9 @@ def print_image(request: PrintRequest):
         if "/static/" not in request.imageUrl:
             raise HTTPException(status_code=400, detail="Only local static images are supported for now.")
         
-        # Estraiamo il nome file in modo più robusto usando Path
-        filename = request.imageUrl.split("/static/")[-1].split("?")[0] # Rimuove eventuali query params
+        # Estraiamo il nome file in modo sicuro (evita path traversal)
+        raw_filename = request.imageUrl.split("/static/")[-1].split("?")[0]
+        filename = Path(raw_filename).name
         
         # Costruiamo il path assoluto rispetto alla cartella app
         base_path = Path(__file__).resolve().parent.parent / "static"
