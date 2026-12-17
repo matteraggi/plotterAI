@@ -161,7 +161,7 @@ class TestMotionAndBresenham(unittest.TestCase):
 
 class TestGCodeExecutionAndStateMachine(unittest.TestCase):
     def test_execute_real_generated_gcode_file(self):
-        gcode_path = BACKEND_DIR / "app" / "static" / "generated_1788872692066.gcode"
+        gcode_path = BACKEND_DIR / "tests" / "fixtures" / "sample_plot.gcode"
         self.assertTrue(gcode_path.is_file(), f"File G-Code di test mancante: {gcode_path}")
         gcode_text = gcode_path.read_text(encoding="utf-8")
 

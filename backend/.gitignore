@@ -1,7 +1,8 @@
 .venv
 .env
 plotter_config.json
-app/static/gallery_meta.json
+app/static/*
+!app/static/.gitkeep
 __pycache__/
 *.pyc
 *.pyo
