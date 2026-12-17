@@ -4,6 +4,47 @@ import { Observable, tap } from 'rxjs';
 
 export interface GenerateResponse {
     image_url: string;
+    prompt?: string;
+    provider?: 'google' | 'flux' | 'openai' | 'novita';
+    model_used?: string;
+    requested_model?: string | null;
+    used_fallback?: boolean;
+}
+
+export interface ProviderModelInfo {
+    id: 'google' | 'flux' | 'openai' | 'novita';
+    label: string;
+    badge?: string | null;
+    description: string;
+    active_model: string;
+    model_env_var: string;
+    configured: boolean;
+}
+
+export interface ModelsCatalogResponse {
+    default_provider: 'google' | 'flux' | 'openai' | 'novita';
+    providers: ProviderModelInfo[];
+}
+
+export interface GalleryItem {
+    id: string;
+    prompt: string | null;
+    provider: string | null;
+    model_used: string | null;
+    image_url: string | null;
+    preview_url: string;
+    svg_url: string | null;
+    svg_filename: string | null;
+    gcode_url: string | null;
+    gcode_filename: string | null;
+    has_gcode: boolean;
+    has_svg: boolean;
+    created_at: string;
+}
+
+export interface GalleryResponse {
+    items: GalleryItem[];
+    total: number;
 }
 
 export interface PrintPayload {
@@ -42,6 +83,20 @@ export class ChatService {
 
     getApiBaseUrl(): string {
         return this.apiUrl;
+    }
+
+    getModelsCatalog(): Observable<ModelsCatalogResponse> {
+        return this.http.get<ModelsCatalogResponse>(`${this.apiUrl}/models`);
+    }
+
+    getGallery(): Observable<GalleryResponse> {
+        return this.http.get<GalleryResponse>(`${this.apiUrl}/gallery`);
+    }
+
+    deleteGalleryItem(id: string): Observable<{ status: string; id: string; deleted_files: string[] }> {
+        return this.http.delete<{ status: string; id: string; deleted_files: string[] }>(
+            `${this.apiUrl}/gallery/${encodeURIComponent(id)}`
+        );
     }
 
     fetchGcode(relativeOrAbsoluteUrl: string): Observable<string> {

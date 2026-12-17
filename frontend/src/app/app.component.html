@@ -1,10 +1,14 @@
-<app-header (openPlotterControl)="openPlotterControl()" />
+<div class="flex flex-col h-[100dvh] w-full overflow-hidden bg-white">
+  <app-header class="shrink-0"
+    (openDrawer)="openGalleryDrawer()"
+    (openPlotterControl)="openPlotterControl()" />
 
-<main class="w-full max-w-screen-xl mx-auto flex flex-col min-h-[calc(100vh-64px)] pb-32 pt-6 px-4">
+  <main #chatScrollContainer class="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+    <div class="w-full max-w-screen-xl mx-auto flex flex-col min-h-full py-5 px-4">
 
   @if (messages().length === 0) {
-  <div class="flex flex-col items-center justify-center flex-grow text-center text-zinc-500 opacity-60 mt-10">
-    <div class="mb-4 p-4 rounded-full bg-zinc-100 dark:bg-zinc-800">
+  <div class="flex flex-col items-center justify-center flex-1 text-center text-zinc-500 opacity-60">
+    <div class="mb-4 p-4 rounded-full bg-zinc-100">
       <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
         stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="m12 19 7-7 3 3-7 7-3-3z" />
@@ -35,7 +39,7 @@
 
       <div class="flex flex-col gap-3 w-full max-w-sm">
         <!-- Text Skeleton -->
-        <div class="flex space-x-2 bg-zinc-100 dark:bg-zinc-800 px-5 py-4 rounded-2xl rounded-tl-sm shadow-sm w-fit">
+        <div class="flex space-x-2 bg-zinc-100 px-5 py-4 rounded-2xl rounded-tl-sm shadow-sm w-fit">
           <div class="w-2 h-2 bg-zinc-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
           <div class="w-2 h-2 bg-zinc-400 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
           <div class="w-2 h-2 bg-zinc-400 rounded-full animate-bounce"></div>
@@ -43,8 +47,8 @@
 
         <!-- Image Skeleton -->
         <div
-          class="relative w-full aspect-[3/2] bg-zinc-200 dark:bg-zinc-800 rounded-xl overflow-hidden animate-pulse border border-zinc-200 dark:border-zinc-700 shadow-sm">
-          <div class="absolute inset-0 flex items-center justify-center text-zinc-400 dark:text-zinc-600">
+          class="relative w-full aspect-[3/2] bg-zinc-200 rounded-xl overflow-hidden animate-pulse border border-zinc-200 shadow-sm">
+          <div class="absolute inset-0 flex items-center justify-center text-zinc-400">
             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="opacity-20">
               <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
@@ -58,9 +62,11 @@
     }
   </div>
 
-</main>
+    </div>
+  </main>
 
-<app-chat-input (send)="handleSend($event)"></app-chat-input>
+  <app-chat-input class="shrink-0" (send)="handleSend($event)"></app-chat-input>
+</div>
 
 <!-- Composer View -->
 @if (showComposer() && pendingImageUrl()) {
@@ -78,7 +84,7 @@
 
   <!-- Modal Card -->
   <div
-    class="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 animate-in fade-in zoom-in-95 duration-200">
+    class="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-zinc-200 animate-in fade-in zoom-in-95 duration-200">
 
     <!-- Decor Header -->
     <div class="h-2 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
@@ -86,10 +92,10 @@
     <div class="p-8">
       <div class="text-center mb-8">
         <h2
-          class="text-2xl font-bold bg-gradient-to-br from-zinc-900 to-zinc-600 dark:from-white dark:to-zinc-400 bg-clip-text text-transparent">
+          class="text-2xl font-bold bg-gradient-to-br from-zinc-900 to-zinc-600 bg-clip-text text-transparent">
           Prima di iniziare
         </h2>
-        <p class="text-zinc-500 dark:text-zinc-400 text-sm mt-2">
+        <p class="text-zinc-500 text-sm mt-2">
           Verifica che il plotter sia pronto per la stampa
         </p>
       </div>
@@ -97,9 +103,9 @@
       <div class="space-y-4 mb-8">
         <!-- Step 1 -->
         <div
-          class="flex items-center gap-4 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
+          class="flex items-center gap-4 p-4 rounded-2xl bg-zinc-50 border border-zinc-100">
           <div
-            class="shrink-0 w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+            class="shrink-0 w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2v4" />
@@ -114,16 +120,16 @@
             </svg>
           </div>
           <div class="flex flex-col">
-            <span class="font-medium text-zinc-900 dark:text-zinc-100">Accendi il plotter</span>
+            <span class="font-medium text-zinc-900">Accendi il plotter</span>
             <span class="text-xs text-zinc-500">Assicurati che sia collegato</span>
           </div>
         </div>
 
         <!-- Step 2 -->
         <div
-          class="flex items-center gap-4 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-100 dark:border-zinc-800">
+          class="flex items-center gap-4 p-4 rounded-2xl bg-zinc-50 border border-zinc-100">
           <div
-            class="shrink-0 w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center text-purple-600 dark:text-purple-400">
+            class="shrink-0 w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-600">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
@@ -132,7 +138,7 @@
             </svg>
           </div>
           <div class="flex flex-col">
-            <span class="font-medium text-zinc-900 dark:text-zinc-100">Posiziona foglio nuovo</span>
+            <span class="font-medium text-zinc-900">Posiziona foglio nuovo</span>
             <span class="text-xs text-zinc-500">Allinealo correttamente</span>
           </div>
         </div>
@@ -140,7 +146,7 @@
 
       <div class="flex gap-3">
         <button (click)="closeModal()" [disabled]="isPrinting()"
-          class="flex-1 px-4 py-3 rounded-xl font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50">
+          class="flex-1 px-4 py-3 rounded-xl font-medium text-zinc-700 hover:bg-zinc-100 transition-colors disabled:opacity-50">
           Annulla
         </button>
         <button (click)="confirmDraw()" [disabled]="isPrinting()"
@@ -171,7 +177,7 @@
 
   <!-- Modal Card -->
   <div
-    class="relative w-full max-w-sm bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 animate-in fade-in zoom-in-95 duration-200">
+    class="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden border border-zinc-200 animate-in fade-in zoom-in-95 duration-200">
 
     <!-- Warning Header -->
     <div class="h-2 w-full bg-gradient-to-r from-amber-500 to-orange-500"></div>
@@ -179,7 +185,7 @@
     <div class="p-8">
       <div class="text-center mb-6">
         <div
-          class="mx-auto mb-4 w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
+          class="mx-auto mb-4 w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
@@ -187,17 +193,17 @@
             <path d="M12 17h.01" />
           </svg>
         </div>
-        <h2 class="text-xl font-bold text-zinc-900 dark:text-zinc-100">
+        <h2 class="text-xl font-bold text-zinc-900">
           Sei sicuro?
         </h2>
-        <p class="text-zinc-500 dark:text-zinc-400 text-sm mt-2">
+        <p class="text-zinc-500 text-sm mt-2">
           Rigenerando l'immagine, quella corrente andrà persa definitivamente.
         </p>
       </div>
 
       <div class="flex gap-3">
         <button (click)="cancelRegenerate()"
-          class="flex-1 px-4 py-3 rounded-xl font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+          class="flex-1 px-4 py-3 rounded-xl font-medium text-zinc-700 hover:bg-zinc-100 transition-colors">
           Annulla
         </button>
         <button (click)="confirmRegenerate()"
@@ -218,45 +224,45 @@
 
   <!-- Modal Card -->
   <div
-    class="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 animate-in fade-in zoom-in-95 duration-200">
+    class="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-zinc-200 animate-in fade-in zoom-in-95 duration-200">
 
     <!-- Header Gradient -->
     <div class="h-2 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-indigo-500"></div>
 
     <div class="p-8 text-center">
       <div
-        class="mx-auto mb-4 w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shadow-sm">
+        class="mx-auto mb-4 w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 shadow-sm">
         <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </div>
 
-      <h2 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
+      <h2 class="text-2xl font-bold text-zinc-900">
         G-Code Generato!
       </h2>
-      <p class="text-zinc-500 dark:text-zinc-400 text-sm mt-1">
+      <p class="text-zinc-500 text-sm mt-1">
         La vettorializzazione e il calcolo dei percorsi per A4 sono completati.
       </p>
 
       <!-- Details Box -->
       <div
-        class="my-6 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-100 dark:border-zinc-800 text-left space-y-2.5 text-sm">
-        <div class="flex justify-between items-center text-zinc-600 dark:text-zinc-400">
+        class="my-6 p-4 rounded-2xl bg-zinc-50 border border-zinc-100 text-left space-y-2.5 text-sm">
+        <div class="flex justify-between items-center text-zinc-600">
           <span>Comandi generati:</span>
-          <span class="font-semibold px-2 py-0.5 rounded-md bg-zinc-200 dark:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-mono text-xs">
+          <span class="font-semibold px-2 py-0.5 rounded-md bg-zinc-200 text-zinc-900 font-mono text-xs">
             {{ lastPrintResult()!.details.commands }} linee
           </span>
         </div>
-        <div class="flex justify-between items-center text-zinc-600 dark:text-zinc-400">
+        <div class="flex justify-between items-center text-zinc-600">
           <span>File G-Code:</span>
-          <span class="font-mono text-xs text-zinc-700 dark:text-zinc-300 truncate max-w-[200px]" [title]="lastPrintResult()!.details.gcode">
+          <span class="font-mono text-xs text-zinc-700 truncate max-w-[200px]" [title]="lastPrintResult()!.details.gcode">
             {{ lastPrintResult()!.details.gcode }}
           </span>
         </div>
-        <div class="flex justify-between items-center text-zinc-600 dark:text-zinc-400">
+        <div class="flex justify-between items-center text-zinc-600">
           <span>File SVG:</span>
-          <span class="font-mono text-xs text-zinc-700 dark:text-zinc-300 truncate max-w-[200px]" [title]="lastPrintResult()!.details.svg">
+          <span class="font-mono text-xs text-zinc-700 truncate max-w-[200px]" [title]="lastPrintResult()!.details.svg">
             {{ lastPrintResult()!.details.svg }}
           </span>
         </div>
@@ -287,7 +293,7 @@
 
         <!-- Download SVG Button -->
         <button (click)="downloadFile(lastPrintResult()!.details.svg_url, lastPrintResult()!.details.svg)"
-          class="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-medium text-zinc-700 dark:text-zinc-300 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors">
+          class="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-medium text-zinc-700 bg-zinc-100 hover:bg-zinc-200 transition-colors">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -298,7 +304,7 @@
         </button>
 
         <button (click)="closeSuccessModal()"
-          class="w-full px-4 py-2 mt-1 rounded-xl text-sm font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors">
+          class="w-full px-4 py-2 mt-1 rounded-xl text-sm font-medium text-zinc-500 hover:text-zinc-800 transition-colors">
           Chiudi
         </button>
       </div>
@@ -325,7 +331,54 @@
 </app-simulator>
 }
 
+<!-- Left Gallery & Navigation Drawer -->
+@if (showGalleryDrawer()) {
+<app-gallery-drawer
+  [hasMessages]="messages().length > 0"
+  (close)="closeGalleryDrawer()"
+  (newChat)="requestNewChat()"
+  (composeItem)="handleGalleryCompose($event)"
+  (simulateItem)="handleGallerySimulate($event)">
+</app-gallery-drawer>
+}
+
 <!-- Plotter Hardware Control & Calibration Modal -->
 @if (showPlotterControl()) {
 <app-plotter-control (close)="closePlotterControl()"></app-plotter-control>
+}
+
+<!-- New Chat Confirmation Modal -->
+@if (showClearChatModal()) {
+<div class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity" (click)="cancelNewChat()"></div>
+
+  <div class="relative w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden border border-zinc-200">
+    <div class="h-1.5 w-full bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+
+    <div class="p-6 text-center">
+      <div class="mx-auto mb-3 w-11 h-11 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
+      </div>
+      <h2 class="text-lg font-bold text-zinc-900">Iniziare una nuova chat?</h2>
+      <p class="text-zinc-500 text-xs mt-1.5 mb-5">
+        I messaggi visualizzati in questa schermata verranno svuotati (i file generati sul server restano salvati).
+      </p>
+
+      <div class="flex gap-2.5">
+        <button type="button" (click)="cancelNewChat()"
+          class="flex-1 px-4 py-2.5 rounded-xl font-medium text-sm text-zinc-700 bg-zinc-100 hover:bg-zinc-200 transition-colors cursor-pointer">
+          Annulla
+        </button>
+        <button type="button" (click)="confirmNewChat()"
+          class="flex-1 px-4 py-2.5 rounded-xl font-medium text-sm text-white bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all cursor-pointer">
+          Nuova chat
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 }

@@ -4,16 +4,16 @@
 
   <!-- Panel Card (bottom-sheet on mobile, centered dialog on desktop) -->
   <div
-    class="relative w-full sm:max-w-lg max-h-[92vh] bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col overflow-hidden">
+    class="relative w-full sm:max-w-lg max-h-[92vh] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-zinc-200 flex flex-col overflow-hidden">
 
     <!-- Top Accent -->
     <div class="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500 shrink-0"></div>
 
     <!-- Header -->
-    <div class="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between shrink-0">
+    <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-2.5">
         <div
-          class="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+          class="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
@@ -24,20 +24,20 @@
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <h2 class="text-base font-bold text-zinc-900 dark:text-zinc-100">Controllo Plotter</h2>
+            <h2 class="text-base font-bold text-zinc-900">Controllo Plotter</h2>
             @if (plotter.status()?.simulated) {
             <span
-              class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+              class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
               Dry-Run
             </span>
             } @else if (plotter.isConnected()) {
             <span
-              class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+              class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
               Raspberry Pi
             </span>
             }
           </div>
-          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
+          <p class="text-[11px] text-zinc-500 font-mono">
             @if (plotter.status(); as st) {
             X {{ st.position.x_mm.toFixed(1) }} mm • Y {{ st.position.y_mm.toFixed(1) }} mm •
             Penna {{ st.pen_down ? 'GIÙ' : 'SU' }}
@@ -49,7 +49,7 @@
       </div>
 
       <button (click)="close.emit()"
-        class="p-2 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer">
+        class="p-2 rounded-xl text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="6" x2="6" y2="18" />
@@ -61,27 +61,27 @@
     <!-- Active Job Banner (se in stampa o pausa) -->
     @if (plotter.status(); as st) {
       @if (st.state === 'printing' || st.state === 'paused' || st.state === 'stopping') {
-    <div class="px-5 py-3 bg-indigo-50/90 dark:bg-indigo-950/50 border-b border-indigo-200 dark:border-indigo-900/70 space-y-2 shrink-0">
+    <div class="px-5 py-3 bg-indigo-50/90 border-b border-indigo-200 space-y-2 shrink-0">
       <div class="flex items-center justify-between text-xs">
-        <span class="font-semibold text-indigo-900 dark:text-indigo-200 flex items-center gap-2">
+        <span class="font-semibold text-indigo-900 flex items-center gap-2">
           <span class="w-2 h-2 rounded-full"
             [class.bg-indigo-500]="st.state === 'printing'" [class.animate-pulse]="st.state === 'printing'"
             [class.bg-amber-500]="st.state === 'paused'"></span>
           {{ st.state === 'paused' ? 'Stampa in pausa' : 'Stampa in corso' }}
           <span class="font-mono text-[11px] opacity-75 truncate max-w-[140px]">{{ st.job.name }}</span>
         </span>
-        <span class="font-mono font-bold text-indigo-700 dark:text-indigo-300">
+        <span class="font-mono font-bold text-indigo-700">
           {{ st.job.progress_percent }}%
         </span>
       </div>
-      <div class="w-full h-2 rounded-full bg-indigo-200/70 dark:bg-indigo-900/70 overflow-hidden">
+      <div class="w-full h-2 rounded-full bg-indigo-200/70 overflow-hidden">
         <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-300"
           [style.width.%]="st.job.progress_percent"></div>
       </div>
       <div class="flex items-center gap-2 pt-1">
         @if (st.state === 'printing') {
         <button (click)="pauseJob()"
-          class="flex-1 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold cursor-pointer">
+          class="flex-1 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-800 border border-amber-500/30 text-xs font-semibold cursor-pointer">
           Pausa (alza penna)
         </button>
         } @else if (st.state === 'paused') {
@@ -102,11 +102,11 @@
     <!-- Error / Feedback Alerts -->
     @if (plotter.status()?.state === 'error' || plotter.lastError()) {
     <div
-      class="mx-5 mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300 text-xs flex items-center justify-between gap-2 shrink-0">
+      class="mx-5 mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between gap-2 shrink-0">
       <span>{{ plotter.status()?.last_error || plotter.lastError() }}</span>
       @if (plotter.status()?.state === 'error') {
       <button (click)="clearError()"
-        class="px-2 py-1 rounded-lg bg-rose-200/80 dark:bg-rose-900 text-rose-900 dark:text-rose-100 font-semibold text-[11px] shrink-0 cursor-pointer">
+        class="px-2 py-1 rounded-lg bg-rose-200/80 text-rose-900 font-semibold text-[11px] shrink-0 cursor-pointer">
         Reset
       </button>
       }
@@ -115,26 +115,26 @@
 
     @if (feedbackMsg()) {
     <div
-      class="mx-5 mt-3 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-medium shrink-0">
+      class="mx-5 mt-3 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium shrink-0">
       {{ feedbackMsg() }}
     </div>
     }
 
     <!-- Tabs -->
     <div class="px-5 pt-3 shrink-0">
-      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 text-xs font-semibold">
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-100 text-xs font-semibold">
         <button (click)="activeTab.set('control')"
           class="py-2 rounded-lg transition-all cursor-pointer"
-          [class.bg-white]="activeTab() === 'control'" [class.dark:bg-zinc-900]="activeTab() === 'control'"
-          [class.text-indigo-600]="activeTab() === 'control'" [class.dark:text-indigo-400]="activeTab() === 'control'"
+          [class.bg-white]="activeTab() === 'control'"
+          [class.text-indigo-600]="activeTab() === 'control'"
           [class.shadow-sm]="activeTab() === 'control'"
           [class.text-zinc-500]="activeTab() !== 'control'">
           Controllo &amp; Origine
         </button>
         <button (click)="activeTab.set('calibration')"
           class="py-2 rounded-lg transition-all cursor-pointer"
-          [class.bg-white]="activeTab() === 'calibration'" [class.dark:bg-zinc-900]="activeTab() === 'calibration'"
-          [class.text-indigo-600]="activeTab() === 'calibration'" [class.dark:text-indigo-400]="activeTab() === 'calibration'"
+          [class.bg-white]="activeTab() === 'calibration'"
+          [class.text-indigo-600]="activeTab() === 'calibration'"
           [class.shadow-sm]="activeTab() === 'calibration'"
           [class.text-zinc-500]="activeTab() !== 'calibration'">
           Calibrazione Z &amp; Assi
@@ -151,23 +151,23 @@
       <!-- Step Size Selector -->
       <div class="space-y-2">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-medium text-zinc-600 dark:text-zinc-400">Passo Jog:</span>
+          <span class="font-medium text-zinc-600">Passo Jog:</span>
           <div class="flex items-center gap-1">
             @for (step of stepOptions; track step) {
             <button (click)="jogStepMm.set(step)"
               class="px-2.5 py-1 rounded-lg font-mono text-xs font-semibold transition-colors cursor-pointer"
               [class.bg-indigo-600]="jogStepMm() === step" [class.text-white]="jogStepMm() === step"
-              [class.bg-zinc-100]="jogStepMm() !== step" [class.dark:bg-zinc-800]="jogStepMm() !== step"
-              [class.text-zinc-600]="jogStepMm() !== step" [class.dark:text-zinc-300]="jogStepMm() !== step">
+              [class.bg-zinc-100]="jogStepMm() !== step"
+              [class.text-zinc-600]="jogStepMm() !== step">
               {{ step }}mm
             </button>
             }
           </div>
         </div>
 
-        <label class="flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 cursor-pointer">
+        <label class="flex items-center gap-2 text-[11px] text-zinc-500 cursor-pointer">
           <input type="checkbox" [checked]="allowFreeJog()" (change)="allowFreeJog.set(!allowFreeJog())"
-            class="rounded border-zinc-300 dark:border-zinc-700 text-indigo-600" />
+            class="rounded border-zinc-300 text-indigo-600" />
           <span>Consenti movimento libero fuori area (utile prima di fissare l'origine)</span>
         </label>
       </div>
@@ -176,14 +176,14 @@
       <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
         <div></div>
         <button (click)="jog(0, 1)" [disabled]="isJobActive || plotter.isBusy()"
-          class="h-14 rounded-2xl bg-zinc-100 hover:bg-indigo-50 active:scale-95 dark:bg-zinc-800 dark:hover:bg-indigo-950/60 border border-zinc-200 dark:border-zinc-700 flex flex-col items-center justify-center text-zinc-800 dark:text-zinc-100 font-semibold text-xs disabled:opacity-40 transition-all cursor-pointer">
+          class="h-14 rounded-2xl bg-zinc-100 hover:bg-indigo-50 active:scale-95 border border-zinc-200 flex flex-col items-center justify-center text-zinc-800 font-semibold text-xs disabled:opacity-40 transition-all cursor-pointer">
           <span>▲</span>
           <span class="text-[10px] font-mono text-zinc-500">+Y</span>
         </button>
         <div></div>
 
         <button (click)="jog(-1, 0)" [disabled]="isJobActive || plotter.isBusy()"
-          class="h-14 rounded-2xl bg-zinc-100 hover:bg-indigo-50 active:scale-95 dark:bg-zinc-800 dark:hover:bg-indigo-950/60 border border-zinc-200 dark:border-zinc-700 flex flex-col items-center justify-center text-zinc-800 dark:text-zinc-100 font-semibold text-xs disabled:opacity-40 transition-all cursor-pointer">
+          class="h-14 rounded-2xl bg-zinc-100 hover:bg-indigo-50 active:scale-95 border border-zinc-200 flex flex-col items-center justify-center text-zinc-800 font-semibold text-xs disabled:opacity-40 transition-all cursor-pointer">
           <span>◀</span>
           <span class="text-[10px] font-mono text-zinc-500">-X</span>
         </button>
@@ -195,14 +195,14 @@
         </button>
 
         <button (click)="jog(1, 0)" [disabled]="isJobActive || plotter.isBusy()"
-          class="h-14 rounded-2xl bg-zinc-100 hover:bg-indigo-50 active:scale-95 dark:bg-zinc-800 dark:hover:bg-indigo-950/60 border border-zinc-200 dark:border-zinc-700 flex flex-col items-center justify-center text-zinc-800 dark:text-zinc-100 font-semibold text-xs disabled:opacity-40 transition-all cursor-pointer">
+          class="h-14 rounded-2xl bg-zinc-100 hover:bg-indigo-50 active:scale-95 border border-zinc-200 flex flex-col items-center justify-center text-zinc-800 font-semibold text-xs disabled:opacity-40 transition-all cursor-pointer">
           <span>▶</span>
           <span class="text-[10px] font-mono text-zinc-500">+X</span>
         </button>
 
         <div></div>
         <button (click)="jog(0, -1)" [disabled]="isJobActive || plotter.isBusy()"
-          class="h-14 rounded-2xl bg-zinc-100 hover:bg-indigo-50 active:scale-95 dark:bg-zinc-800 dark:hover:bg-indigo-950/60 border border-zinc-200 dark:border-zinc-700 flex flex-col items-center justify-center text-zinc-800 dark:text-zinc-100 font-semibold text-xs disabled:opacity-40 transition-all cursor-pointer">
+          class="h-14 rounded-2xl bg-zinc-100 hover:bg-indigo-50 active:scale-95 border border-zinc-200 flex flex-col items-center justify-center text-zinc-800 font-semibold text-xs disabled:opacity-40 transition-all cursor-pointer">
           <span>▼</span>
           <span class="text-[10px] font-mono text-zinc-500">-Y</span>
         </button>
@@ -210,7 +210,7 @@
       </div>
 
       <!-- Azioni Rapide: Origine, Penna, Motori -->
-      <div class="space-y-2.5 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+      <div class="space-y-2.5 pt-2 border-t border-zinc-200">
         <button (click)="setOrigin()" [disabled]="isJobActive || plotter.isBusy()"
           class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-md shadow-emerald-600/20 disabled:opacity-40 transition-all cursor-pointer">
           Imposta posizione attuale come Origine (0, 0) A4
@@ -218,11 +218,11 @@
 
         <div class="grid grid-cols-2 gap-2">
           <button (click)="setPen(false)" [disabled]="isJobActive || plotter.isBusy()"
-            class="py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 font-semibold text-xs disabled:opacity-40 transition-colors cursor-pointer">
+            class="py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-semibold text-xs disabled:opacity-40 transition-colors cursor-pointer">
             ↑ Penna SU
           </button>
           <button (click)="setPen(true)" [disabled]="isJobActive || plotter.isBusy()"
-            class="py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 font-semibold text-xs disabled:opacity-40 transition-colors cursor-pointer">
+            class="py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-semibold text-xs disabled:opacity-40 transition-colors cursor-pointer">
             ↓ Penna GIÙ
           </button>
         </div>
@@ -230,17 +230,11 @@
         <button (click)="toggleMotors()" [disabled]="isJobActive || plotter.isBusy()"
           class="w-full py-2.5 rounded-xl border text-xs font-semibold transition-colors disabled:opacity-40 cursor-pointer"
           [class.bg-amber-50]="plotter.status()?.motors_enabled"
-          [class.dark:bg-amber-950/40]="plotter.status()?.motors_enabled"
           [class.border-amber-300]="plotter.status()?.motors_enabled"
-          [class.dark:border-amber-800]="plotter.status()?.motors_enabled"
           [class.text-amber-800]="plotter.status()?.motors_enabled"
-          [class.dark:text-amber-300]="plotter.status()?.motors_enabled"
           [class.bg-zinc-50]="!plotter.status()?.motors_enabled"
-          [class.dark:bg-zinc-800/50]="!plotter.status()?.motors_enabled"
           [class.border-zinc-200]="!plotter.status()?.motors_enabled"
-          [class.dark:border-zinc-700]="!plotter.status()?.motors_enabled"
-          [class.text-zinc-700]="!plotter.status()?.motors_enabled"
-          [class.dark:text-zinc-300]="!plotter.status()?.motors_enabled">
+          [class.text-zinc-700]="!plotter.status()?.motors_enabled">
           @if (plotter.status()?.motors_enabled) {
           Sblocca Motori (OFF — per spostamento a mano)
           } @else {
@@ -254,12 +248,12 @@
       @if (activeTab() === 'calibration') {
 
       <!-- Sezione 1: Servo SG90 -->
-      <div class="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800 space-y-3">
+      <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-700">
             Servo Asse Z (SG90 • GPIO 19)
           </h3>
-          <span class="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
+          <span class="font-mono text-xs font-bold text-indigo-600">
             {{ testAngle() }}°
           </span>
         </div>
@@ -273,11 +267,11 @@
             Testa Angolo
           </button>
           <button (click)="applyTestAsPenUp()" [disabled]="isJobActive"
-            class="py-2 rounded-xl bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-zinc-800 dark:text-zinc-100 text-[11px] font-semibold disabled:opacity-40 cursor-pointer">
+            class="py-2 rounded-xl bg-zinc-200 hover:bg-zinc-300 text-zinc-800 text-[11px] font-semibold disabled:opacity-40 cursor-pointer">
             Usa come SU
           </button>
           <button (click)="applyTestAsPenDown()" [disabled]="isJobActive"
-            class="py-2 rounded-xl bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-700 dark:hover:bg-zinc-600 text-zinc-800 dark:text-zinc-100 text-[11px] font-semibold disabled:opacity-40 cursor-pointer">
+            class="py-2 rounded-xl bg-zinc-200 hover:bg-zinc-300 text-zinc-800 text-[11px] font-semibold disabled:opacity-40 cursor-pointer">
             Usa come GIÙ
           </button>
         </div>
@@ -286,39 +280,39 @@
           <label class="flex flex-col gap-1">
             <span class="text-zinc-500 text-[11px]">Angolo Penna SU (°)</span>
             <input type="number" step="1" min="-90" max="90" [ngModel]="draftPenUp()" (ngModelChange)="draftPenUp.set($event)"
-              class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 font-mono text-zinc-900 dark:text-zinc-100" />
+              class="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-300 font-mono text-zinc-900" />
           </label>
           <label class="flex flex-col gap-1">
             <span class="text-zinc-500 text-[11px]">Angolo Penna GIÙ (°)</span>
             <input type="number" step="1" min="-90" max="90" [ngModel]="draftPenDown()" (ngModelChange)="draftPenDown.set($event)"
-              class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 font-mono text-zinc-900 dark:text-zinc-100" />
+              class="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-300 font-mono text-zinc-900" />
           </label>
           <label class="flex flex-col gap-1">
             <span class="text-zinc-500 text-[11px]">Attesa SU (s)</span>
             <input type="number" step="0.02" min="0" max="2" [ngModel]="draftPenUpDwell()" (ngModelChange)="draftPenUpDwell.set($event)"
-              class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 font-mono text-zinc-900 dark:text-zinc-100" />
+              class="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-300 font-mono text-zinc-900" />
           </label>
           <label class="flex flex-col gap-1">
             <span class="text-zinc-500 text-[11px]">Attesa GIÙ gravità (s)</span>
             <input type="number" step="0.02" min="0" max="2" [ngModel]="draftPenDownDwell()" (ngModelChange)="draftPenDownDwell.set($event)"
-              class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 font-mono text-zinc-900 dark:text-zinc-100" />
+              class="px-2.5 py-1.5 rounded-lg bg-white border border-zinc-300 font-mono text-zinc-900" />
           </label>
         </div>
 
-        <label class="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300 cursor-pointer pt-1">
+        <label class="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer pt-1">
           <input type="checkbox" [ngModel]="draftDetachServo()" (ngModelChange)="draftDetachServo.set($event)"
-            class="rounded border-zinc-300 dark:border-zinc-700 text-indigo-600" />
+            class="rounded border-zinc-300 text-indigo-600" />
           <span>Stacca PWM dopo movimento (elimina ronzio/jitter SG90)</span>
         </label>
       </div>
 
       <!-- Sezione 2: Cinematica & Motori -->
-      <div class="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800 space-y-3">
+      <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-700">
             Cinematica Stepper X / Y
           </h3>
-          <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-200 dark:bg-zinc-700 text-zinc-800 dark:text-zinc-200">
+          <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-200 text-zinc-800">
             {{ calculatedStepsPerMm }} step/mm
           </span>
         </div>
@@ -330,23 +324,23 @@
             <button (click)="draftMicrostepping.set(ms)"
               class="py-1.5 rounded-lg font-mono text-xs font-semibold cursor-pointer transition-colors"
               [class.bg-indigo-600]="draftMicrostepping() === ms" [class.text-white]="draftMicrostepping() === ms"
-              [class.bg-white]="draftMicrostepping() !== ms" [class.dark:bg-zinc-900]="draftMicrostepping() !== ms"
-              [class.text-zinc-700]="draftMicrostepping() !== ms" [class.dark:text-zinc-300]="draftMicrostepping() !== ms">
+              [class.bg-white]="draftMicrostepping() !== ms"
+              [class.text-zinc-700]="draftMicrostepping() !== ms">
               1/{{ ms }}
             </button>
             }
           </div>
         </div>
 
-        <div class="flex items-center gap-5 text-xs text-zinc-700 dark:text-zinc-300 pt-1">
+        <div class="flex items-center gap-5 text-xs text-zinc-700 pt-1">
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" [ngModel]="draftInvertX()" (ngModelChange)="draftInvertX.set($event)"
-              class="rounded border-zinc-300 dark:border-zinc-700 text-indigo-600" />
+              class="rounded border-zinc-300 text-indigo-600" />
             <span>Inverti Asse X</span>
           </label>
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" [ngModel]="draftInvertY()" (ngModelChange)="draftInvertY.set($event)"
-              class="rounded border-zinc-300 dark:border-zinc-700 text-indigo-600" />
+              class="rounded border-zinc-300 text-indigo-600" />
             <span>Inverti Asse Y</span>
           </label>
         </div>
@@ -355,17 +349,17 @@
           <label class="flex flex-col gap-1">
             <span class="text-zinc-500 text-[11px]">Disegno (mm/s)</span>
             <input type="number" step="1" min="5" max="80" [ngModel]="draftDrawSpeed()" (ngModelChange)="draftDrawSpeed.set($event)"
-              class="px-2 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 font-mono text-zinc-900 dark:text-zinc-100" />
+              class="px-2 py-1.5 rounded-lg bg-white border border-zinc-300 font-mono text-zinc-900" />
           </label>
           <label class="flex flex-col gap-1">
             <span class="text-zinc-500 text-[11px]">Vuoto (mm/s)</span>
             <input type="number" step="5" min="10" max="80" [ngModel]="draftTravelSpeed()" (ngModelChange)="draftTravelSpeed.set($event)"
-              class="px-2 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 font-mono text-zinc-900 dark:text-zinc-100" />
+              class="px-2 py-1.5 rounded-lg bg-white border border-zinc-300 font-mono text-zinc-900" />
           </label>
           <label class="flex flex-col gap-1">
             <span class="text-zinc-500 text-[11px]">Accel (mm/s²)</span>
             <input type="number" step="10" min="20" max="1000" [ngModel]="draftAccel()" (ngModelChange)="draftAccel.set($event)"
-              class="px-2 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 font-mono text-zinc-900 dark:text-zinc-100" />
+              class="px-2 py-1.5 rounded-lg bg-white border border-zinc-300 font-mono text-zinc-900" />
           </label>
         </div>
       </div>

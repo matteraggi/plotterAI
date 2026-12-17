@@ -15,7 +15,8 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   @Output() cancel = new EventEmitter<void>();
   @Output() print = new EventEmitter<PrintPayload>();
 
-  @ViewChild('workspace') workspaceRef!: ElementRef;
+  @ViewChild('workspace') workspaceRef!: ElementRef<HTMLElement>;
+  @ViewChild('stage') stageRef?: ElementRef<HTMLElement>;
 
   // Workspace dimensions as reactive signals
   workspaceWidth = signal(0);
@@ -33,17 +34,18 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   penWidth = signal<number>(0.5); // Default: 0.5 mm (Media / Standard Bic)
   fillMode = signal<'hybrid' | 'outline' | 'centerline'>('hybrid'); // Default: Hybrid
   curveFidelity = signal<number>(1.2); // Default: 1.2 (Douglas-Peucker epsilon)
-  isSettingsOpen = signal<boolean>(true); // Settings Drawer state
+  // Aperto di default solo su desktop larghi; su mobile parte chiuso per lasciare visibile il foglio A4
+  isSettingsOpen = signal<boolean>(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true);
 
-  // Dragging Implementation
+  // Unified Pointer Dragging & Resizing (Mouse + Touch + Pen)
   isDragging = false;
+  isResizing = false;
+  private activePointerId: number | null = null;
   dragStartX = 0;
   dragStartY = 0;
   initialImgX = 0;
   initialImgY = 0;
 
-  // Resizing Implementation
-  isResizing = false;
   resizeStartX = 0;
   resizeStartY = 0;
   initialImgWidth = 0;
@@ -60,8 +62,7 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit() {
-    // Re-verify dimensions once DOM is rendered
-    this.calculateWorkspaceSize();
+    setTimeout(() => this.calculateWorkspaceSize(), 0);
   }
 
   @HostListener('window:resize')
@@ -102,12 +103,22 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   }
 
   calculateWorkspaceSize() {
-    // Fit A4 into available screen space with some padding
-    const padding = 120; // top/bottom padding
-    const availableHeight = Math.max(window.innerHeight - padding, 200);
-    const availableWidth = Math.max(window.innerWidth - 40, 200);
+    const stageEl = this.stageRef?.nativeElement;
+    const prevW = this.workspaceWidth();
 
-    // A4 Ratio is 1 / 1.414 (approx 0.707)
+    let availableWidth: number;
+    let availableHeight: number;
+
+    if (stageEl && stageEl.clientWidth > 100 && stageEl.clientHeight > 100) {
+      availableWidth = Math.max(stageEl.clientWidth - 24, 180);
+      availableHeight = Math.max(stageEl.clientHeight - 24, 220);
+    } else {
+      const paddingY = window.innerWidth < 640 ? 185 : 140;
+      availableHeight = Math.max(window.innerHeight - paddingY, 220);
+      availableWidth = Math.max(window.innerWidth - 28, 180);
+    }
+
+    // A4 Ratio = 210 / 297 (~0.707)
     const a4Ratio = 210 / 297;
 
     let w = 0;
@@ -122,6 +133,15 @@ export class ComposerComponent implements OnInit, AfterViewInit {
 
     const roundedW = Math.round(w);
     const roundedH = Math.round(h);
+
+    // Se lo schermo viene ridimensionato dopo il primo render, riscala proporzionalmente posizione e dimensioni
+    if (prevW > 0 && prevW !== roundedW && this.hasRestoredLayout) {
+      const ratio = roundedW / prevW;
+      this.imgX.set(Math.round(this.imgX() * ratio));
+      this.imgY.set(Math.round(this.imgY() * ratio));
+      this.imgWidth.set(Math.max(40, Math.round(this.imgWidth() * ratio)));
+      this.imgHeight.set(Math.max(40, Math.round(this.imgHeight() * ratio)));
+    }
 
     this.workspaceWidth.set(roundedW);
     this.workspaceHeight.set(roundedH);
@@ -138,12 +158,12 @@ export class ComposerComponent implements OnInit, AfterViewInit {
       const pxPerMm = roundedW / 210;
       this.imgX.set(Math.round(this.initialSettings.x_mm * pxPerMm));
       this.imgY.set(Math.round(this.initialSettings.y_mm * pxPerMm));
-      this.imgWidth.set(Math.max(50, Math.round(this.initialSettings.width_mm * pxPerMm)));
-      this.imgHeight.set(Math.max(50, Math.round(this.initialSettings.height_mm * pxPerMm)));
+      this.imgWidth.set(Math.max(40, Math.round(this.initialSettings.width_mm * pxPerMm)));
+      this.imgHeight.set(Math.max(40, Math.round(this.initialSettings.height_mm * pxPerMm)));
       this.hasRestoredLayout = true;
     } else if (!this.hasRestoredLayout && this.imgWidth() === 200 && this.imgX() === 0 && this.imgY() === 0) {
-      // If image is not yet centered or sized
       this.centerImage(roundedW, roundedH);
+      this.hasRestoredLayout = true;
     }
   }
 
@@ -151,7 +171,7 @@ export class ComposerComponent implements OnInit, AfterViewInit {
     const width = w ?? this.workspaceWidth();
     const height = h ?? this.workspaceHeight();
     if (width > 0 && height > 0) {
-      const defaultSize = Math.round(width * 0.5);
+      const defaultSize = Math.round(width * 0.55);
       this.imgWidth.set(defaultSize);
       this.imgHeight.set(defaultSize);
       this.imgX.set(Math.round((width - defaultSize) / 2));
@@ -162,6 +182,7 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   onImageLoad() {
     if (!this.hasRestoredLayout) {
       this.centerImage();
+      this.hasRestoredLayout = true;
     }
   }
 
@@ -196,48 +217,74 @@ export class ComposerComponent implements OnInit, AfterViewInit {
     this.centerImage();
   }
 
-  // --- Dragging Logic ---
-  onMouseDown(event: MouseEvent) {
+  // --- Unified Pointer Drag & Resize (Touch + Mouse) ---
+  onPointerDownDrag(event: PointerEvent) {
     if (this.isResizing) return;
-    event.preventDefault(); // Prevent text selection
+    event.preventDefault();
     this.isDragging = true;
+    this.activePointerId = event.pointerId;
     this.dragStartX = event.clientX;
     this.dragStartY = event.clientY;
     this.initialImgX = this.imgX();
     this.initialImgY = this.imgY();
+    try {
+      (event.currentTarget as HTMLElement)?.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Ignore if pointer capture isn't supported
+    }
   }
 
-  onMouseMove(event: MouseEvent) {
+  onPointerDownResize(event: PointerEvent) {
+    event.stopPropagation();
+    event.preventDefault();
+    this.isResizing = true;
+    this.activePointerId = event.pointerId;
+    this.resizeStartX = event.clientX;
+    this.resizeStartY = event.clientY;
+    this.initialImgWidth = this.imgWidth();
+    this.initialImgHeight = this.imgHeight();
+    try {
+      (event.currentTarget as HTMLElement)?.setPointerCapture?.(event.pointerId);
+    } catch {
+      // Ignore if pointer capture isn't supported
+    }
+  }
+
+  @HostListener('window:pointermove', ['$event'])
+  onPointerMove(event: PointerEvent) {
+    if (this.activePointerId !== null && event.pointerId !== this.activePointerId) {
+      return;
+    }
+
     if (this.isDragging) {
       const dx = event.clientX - this.dragStartX;
       const dy = event.clientY - this.dragStartY;
-      this.imgX.set(this.initialImgX + dx);
-      this.imgY.set(this.initialImgY + dy);
+      this.imgX.set(Math.round(this.initialImgX + dx));
+      this.imgY.set(Math.round(this.initialImgY + dy));
     } else if (this.isResizing) {
       const dx = event.clientX - this.resizeStartX;
-      const scaleFactor = (this.initialImgWidth + dx) / this.initialImgWidth;
+      const dy = event.clientY - this.resizeStartY;
+      // Proiezione media lungo la diagonale per un resize naturale sia col mouse che col dito
+      const delta = (dx + dy) / 2;
+      const scaleFactor = (this.initialImgWidth + delta) / (this.initialImgWidth || 1);
 
-      const newWidth = Math.max(50, Math.round(this.initialImgWidth * scaleFactor));
-      const newHeight = Math.max(50, Math.round(this.initialImgHeight * scaleFactor));
+      const maxSize = Math.max(200, Math.round(this.workspaceWidth() * 1.4));
+      const newWidth = Math.min(maxSize, Math.max(40, Math.round(this.initialImgWidth * scaleFactor)));
+      const newHeight = Math.min(maxSize, Math.max(40, Math.round(this.initialImgHeight * scaleFactor)));
 
       this.imgWidth.set(newWidth);
       this.imgHeight.set(newHeight);
     }
   }
 
-  onMouseUp() {
+  @HostListener('window:pointerup', ['$event'])
+  @HostListener('window:pointercancel', ['$event'])
+  onPointerUp(event: PointerEvent) {
+    if (this.activePointerId !== null && event.pointerId !== this.activePointerId) {
+      return;
+    }
     this.isDragging = false;
     this.isResizing = false;
-  }
-
-  // --- Resizing Logic ---
-  onResizeStart(event: MouseEvent) {
-    event.stopPropagation(); // Don't trigger drag
-    event.preventDefault();
-    this.isResizing = true;
-    this.resizeStartX = event.clientX;
-    this.resizeStartY = event.clientY;
-    this.initialImgWidth = this.imgWidth();
-    this.initialImgHeight = this.imgHeight();
+    this.activePointerId = null;
   }
 }

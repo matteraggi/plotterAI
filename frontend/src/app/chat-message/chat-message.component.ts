@@ -9,6 +9,10 @@ export interface ChatMessage {
   originalPrompt?: string;
   originalStyle?: 'icon' | 'illustration';
   originalProvider?: 'google' | 'flux' | 'openai' | 'novita';
+  modelUsed?: string;
+  requestedModel?: string;
+  usedFallback?: boolean;
+  isError?: boolean;
 }
 
 @Component({

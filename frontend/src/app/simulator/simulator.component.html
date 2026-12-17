@@ -1,13 +1,13 @@
-<div class="fixed inset-0 z-[110] w-screen h-screen bg-zinc-950 flex flex-col overflow-hidden select-none">
+<div class="fixed inset-0 z-[110] w-full max-w-full h-[100dvh] bg-zinc-100 flex flex-col overflow-hidden select-none">
 
   <!-- Top Accent Bar -->
   <div class="h-1 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 shrink-0"></div>
 
-  <!-- Header Bar -->
-  <div class="h-14 px-6 border-b border-zinc-800/90 flex items-center justify-between bg-zinc-900/95 shrink-0">
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+  <!-- Header Bar (compatto e sempre dentro lo schermo su mobile) -->
+  <div class="h-14 px-3 sm:px-6 border-b border-zinc-200 flex items-center justify-between gap-2 bg-white shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 shrink-0 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="m12 19 7-7 3 3-7 7-3-3z" />
           <path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
@@ -15,26 +15,26 @@
           <circle cx="11" cy="11" r="2" />
         </svg>
       </div>
-      <div class="flex items-center gap-2">
-        <h2 class="text-base font-bold text-zinc-100">
-          Simulatore Visivo G-Code
+      <div class="flex items-center gap-2 min-w-0">
+        <h2 class="text-sm sm:text-base font-bold text-zinc-900 truncate">
+          Simulatore
         </h2>
-        <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-mono font-medium border border-emerald-500/20">
+        <span class="hidden md:inline-flex text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-mono font-medium border border-emerald-200 shrink-0">
           A4 (210×297 mm)
         </span>
-        <span class="text-xs px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 font-mono font-medium border border-indigo-500/20 hidden sm:inline-flex items-center gap-1">
-          Penna {{ penWidthMm }} mm • {{ fillMode === 'hybrid' ? 'Ibrido' : (fillMode === 'outline' ? 'Outline' : 'Centerline') }}
+        <span class="hidden sm:inline-flex text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-mono font-medium border border-indigo-200 items-center gap-1 shrink-0">
+          {{ penWidthMm }} mm • {{ fillMode === 'hybrid' ? 'Ibrido' : (fillMode === 'outline' ? 'Outline' : 'Centerline') }}
         </span>
-        <span class="text-xs text-zinc-500 font-mono hidden md:inline truncate max-w-xs">
+        <span class="hidden xl:inline text-xs text-zinc-500 font-mono truncate max-w-xs">
           • {{ gcodeFilename || 'plot.gcode' }}
         </span>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
       <!-- Edit Parameters Button -->
-      <button (click)="editParameters.emit()"
-        class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 hover:text-indigo-200 border border-indigo-500/30 text-xs font-medium transition-colors cursor-pointer"
+      <button type="button" (click)="editParameters.emit()"
+        class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-medium transition-colors cursor-pointer"
         title="Torna al Composer per modificare lo spessore della penna o lo stile">
         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -45,175 +45,105 @@
         <span class="sm:hidden">Modifica</span>
       </button>
 
-      <!-- Quick toggle in topbar for small screens -->
-      <button (click)="handleClose()"
-        class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer">
+      <!-- Close Button -->
+      <button type="button" (click)="handleClose()"
+        class="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 hover:text-zinc-900 border border-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+        title="Chiudi simulatore">
         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="6" x2="6" y2="18" />
           <line x1="6" y1="6" x2="18" y2="18" />
         </svg>
-        Chiudi
+        <span class="hidden sm:inline">Chiudi</span>
       </button>
     </div>
   </div>
 
-  <!-- Main Body: Two Columns filling 100% remaining height -->
-  <div class="flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden min-h-0">
+  <!-- Main Body: scroll verticale pulito su mobile, 2 colonne su desktop (lg+) -->
+  <div class="flex-1 w-full flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain lg:grid lg:grid-cols-12 lg:overflow-hidden min-h-0">
 
-    <!-- LEFT: Canvas Viewport (8 of 12 cols, max screen area) -->
-    <div class="lg:col-span-8 xl:col-span-9 bg-zinc-950 flex flex-col relative overflow-hidden p-3 sm:p-5">
-      
-      <!-- Floating Canvas Toolbar -->
-      <div class="absolute top-4 left-4 z-10 flex items-center gap-3 bg-zinc-900/90 backdrop-blur-md px-3.5 py-2 rounded-xl border border-zinc-800 text-xs text-zinc-300 shadow-xl">
-        <label class="flex items-center gap-2 cursor-pointer select-none">
-          <input type="checkbox" [checked]="showTravelMoves()" (change)="toggleTravelMoves()"
-            class="w-3.5 h-3.5 rounded bg-zinc-800 border-zinc-700 text-indigo-600 focus:ring-0 cursor-pointer" />
-          <span>Viaggi a vuoto (G0)</span>
-          <span class="w-3 h-0.5 bg-red-500/90 border-dashed border-b inline-block"></span>
-        </label>
-        <span class="text-zinc-700">|</span>
-        <label class="flex items-center gap-2 cursor-pointer select-none">
-          <input type="checkbox" [checked]="showGrid()" (change)="toggleGrid()"
-            class="w-3.5 h-3.5 rounded bg-zinc-800 border-zinc-700 text-indigo-600 focus:ring-0 cursor-pointer" />
-          <span>Griglia 10mm</span>
-        </label>
+    <!-- LEFT: Canvas Viewport -->
+    <div class="h-[48dvh] min-h-[260px] shrink-0 lg:h-auto lg:min-h-0 lg:col-span-8 xl:col-span-9 bg-zinc-100 flex flex-col overflow-hidden p-2.5 sm:p-5 gap-2">
+
+      <!-- Canvas Options Bar (non copre mai il foglio A4 su mobile) -->
+      <div class="shrink-0 flex items-center justify-between sm:justify-start gap-2 flex-wrap">
+        <div class="inline-flex items-center gap-2.5 sm:gap-3 bg-white px-3 py-1.5 rounded-xl border border-zinc-200 text-[11px] sm:text-xs text-zinc-700 shadow-xs">
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" [checked]="showTravelMoves()" (change)="toggleTravelMoves()"
+              class="w-3.5 h-3.5 rounded bg-white border-zinc-300 text-indigo-600 focus:ring-0 cursor-pointer" />
+            <span class="hidden sm:inline">Viaggi a vuoto (G0)</span>
+            <span class="sm:hidden">Viaggi G0</span>
+            <span class="w-2.5 h-0.5 bg-red-500/90 border-dashed border-b inline-block"></span>
+          </label>
+          <span class="text-zinc-300">|</span>
+          <label class="flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" [checked]="showGrid()" (change)="toggleGrid()"
+              class="w-3.5 h-3.5 rounded bg-white border-zinc-300 text-indigo-600 focus:ring-0 cursor-pointer" />
+            <span>Griglia</span>
+          </label>
+        </div>
+
+        <span class="sm:hidden text-[11px] px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-mono font-medium border border-indigo-200">
+          {{ penWidthMm }}mm • {{ fillMode === 'hybrid' ? 'Ibrido' : (fillMode === 'outline' ? 'Outline' : 'Center') }}
+        </span>
       </div>
 
-      <!-- Canvas Container (Fills 100% of the viewport) -->
-      <div #canvasContainer class="flex-1 w-full h-full flex items-center justify-center relative overflow-hidden">
+      <!-- Canvas Container -->
+      <div #canvasContainer class="flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden">
         <canvas #plotterCanvas
-          class="rounded-lg shadow-2xl border border-zinc-800/80 cursor-crosshair transition-transform duration-75">
+          class="rounded-lg shadow-lg border border-zinc-300 cursor-crosshair transition-transform duration-75">
         </canvas>
       </div>
 
       <!-- Legend Footer -->
-      <div class="h-6 shrink-0 flex items-center justify-center gap-4 text-[11px] text-zinc-500 font-mono">
-        <span class="flex items-center gap-1.5">
-          <span class="w-2.5 h-2.5 rounded-sm bg-zinc-950 border border-zinc-700 inline-block"></span>
-          Tratto disegno (G1)
+      <div class="shrink-0 flex items-center justify-center flex-wrap gap-x-3 gap-y-1 text-[10px] sm:text-[11px] text-zinc-500 font-mono">
+        <span class="flex items-center gap-1">
+          <span class="w-2 h-2 rounded-xs bg-zinc-900 border border-zinc-400 inline-block"></span>
+          Disegno (G1)
         </span>
-        <span class="flex items-center gap-1.5">
+        <span class="flex items-center gap-1">
           <span class="w-2.5 h-0.5 bg-red-500 inline-block"></span>
-          Corsa a vuoto (G0)
+          Vuoto (G0)
         </span>
-        <span class="flex items-center gap-1.5">
+        <span class="flex items-center gap-1">
           <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
-          Penna attiva
+          Penna
         </span>
       </div>
     </div>
 
-    <!-- RIGHT: Controls & Stats Sidebar (4 of 12 cols) -->
-    <div class="lg:col-span-4 xl:col-span-3 bg-zinc-900 border-l border-zinc-800/90 p-5 sm:p-6 flex flex-col justify-between overflow-y-auto space-y-6">
+    <!-- RIGHT: Controls, Print & Stats Sidebar -->
+    <div class="lg:col-span-4 xl:col-span-3 bg-white border-t lg:border-t-0 lg:border-l border-zinc-200 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-5 flex flex-col lg:justify-between lg:overflow-y-auto gap-4">
 
-      <!-- 1. Stats Section -->
-      <div>
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 3v18h18" />
-            <path d="m19 9-5 5-4-4-3 3" />
-          </svg>
-          Metriche di Disegno
-        </h3>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <!-- Stat 1: Tempo stimato -->
-          <div class="p-3.5 rounded-2xl bg-zinc-800/60 border border-zinc-800/80 flex flex-col">
-            <span class="text-[11px] font-medium text-zinc-400 flex items-center gap-1.5">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-400">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-              Tempo stimato
-            </span>
-            <span class="text-lg font-bold text-zinc-100 font-mono mt-1">
-              {{ formatTime(stats.totalTimeSeconds) }}
-            </span>
-          </div>
-
-          <!-- Stat 2: Filo disegnato -->
-          <div class="p-3.5 rounded-2xl bg-zinc-800/60 border border-zinc-800/80 flex flex-col">
-            <span class="text-[11px] font-medium text-zinc-400 flex items-center gap-1.5">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-400">
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-              </svg>
-              Tratto disegnato
-            </span>
-            <span class="text-lg font-bold text-zinc-100 font-mono mt-1">
-              {{ (stats.totalDrawLengthMm / 1000).toFixed(2) }} m
-            </span>
-          </div>
-
-          <!-- Stat 3: Corsa a vuoto -->
-          <div class="p-3.5 rounded-2xl bg-zinc-800/60 border border-zinc-800/80 flex flex-col">
-            <span class="text-[11px] font-medium text-zinc-400 flex items-center gap-1.5">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-amber-400">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-              </svg>
-              Corsa a vuoto
-            </span>
-            <span class="text-lg font-bold text-zinc-100 font-mono mt-1">
-              {{ (stats.totalTravelLengthMm / 1000).toFixed(2) }} m
-            </span>
-          </div>
-
-          <!-- Stat 4: Alzate penna -->
-          <div class="p-3.5 rounded-2xl bg-zinc-800/60 border border-zinc-800/80 flex flex-col">
-            <span class="text-[11px] font-medium text-zinc-400 flex items-center gap-1.5">
-              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-purple-400">
-                <path d="M18 15l-6-6-6 6" />
-              </svg>
-              Alzate penna
-            </span>
-            <span class="text-lg font-bold text-zinc-100 font-mono mt-1">
-              {{ stats.penLifts }} volte
-            </span>
-          </div>
-        </div>
-
-        <!-- Total Commands -->
-        <div class="mt-2.5 px-3.5 py-2 rounded-xl bg-zinc-800/40 border border-zinc-800/50 flex justify-between items-center text-xs text-zinc-400">
-          <span>Istruzioni G-Code:</span>
-          <span class="font-mono text-zinc-200 font-semibold">{{ stats.commandCount }} linee</span>
-        </div>
-      </div>
-
-      <!-- 2. Simulation Playback Controls -->
-      <div class="p-4 rounded-2xl bg-zinc-800/50 border border-zinc-800/80 space-y-4">
+      <!-- 1. Simulation Playback Controls (in cima su mobile per comodità!) -->
+      <div class="p-3.5 sm:p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3 lg:order-2">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            Avanzamento Tracciamento
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+            Riproduzione
           </span>
-          <span class="text-xs font-mono font-bold text-indigo-400">
+          <span class="text-xs font-mono font-bold text-indigo-600">
             {{ progressPercent }}%
           </span>
         </div>
 
         <!-- Timeline Slider -->
-        <div class="space-y-1.5">
+        <div class="space-y-1">
           <input type="range" min="0" [max]="segments.length" [value]="currentSegmentIndex()"
             (input)="onSliderChange($event)"
-            class="w-full h-2 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-indigo-500 focus:outline-none" />
+            class="w-full h-2 bg-zinc-200 rounded-lg appearance-none cursor-pointer accent-indigo-600 focus:outline-none" />
           <div class="flex justify-between text-[11px] text-zinc-500 font-mono">
-            <span>Inizio (0)</span>
+            <span>0</span>
             <span>Tratto {{ currentSegmentIndex() }} / {{ segments.length }}</span>
           </div>
         </div>
 
-        <!-- Play / Pause / Restart & Speed Buttons -->
-        <div class="flex items-center justify-between gap-3 pt-1">
+        <!-- Play / Pause / Restart + Speed Selector (impilati su mobile, zero overflow!) -->
+        <div class="flex flex-col gap-2.5 pt-0.5">
           <div class="flex items-center gap-2">
             <!-- Play / Pause -->
-            <button (click)="togglePlay()"
-              class="px-4 py-2.5 rounded-xl font-medium text-xs flex items-center gap-2 transition-all active:scale-[0.98]"
-              [ngClass]="isPlaying() ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30' : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/25'">
+            <button type="button" (click)="togglePlay()"
+              class="flex-1 px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+              [ngClass]="isPlaying() ? 'bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200' : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-600/20'">
               @if (isPlaying()) {
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                 <rect x="6" y="4" width="4" height="16" />
@@ -229,8 +159,8 @@
             </button>
 
             <!-- Restart -->
-            <button (click)="restart()" title="Ricomincia dall'inizio"
-              class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors">
+            <button type="button" (click)="restart()" title="Ricomincia dall'inizio"
+              class="px-3 py-2.5 rounded-xl bg-zinc-200 hover:bg-zinc-300 text-zinc-700 transition-colors cursor-pointer shrink-0">
               <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="19 20 9 12 19 4 19 20" />
@@ -239,12 +169,12 @@
             </button>
           </div>
 
-          <!-- Speed Selector Pills -->
-          <div class="flex items-center gap-1 bg-zinc-800/80 p-1 rounded-xl border border-zinc-700/50">
+          <!-- Speed Selector Grid (6 colonne uguali -> sempre perfetto dentro lo schermo) -->
+          <div class="grid grid-cols-6 gap-1 bg-zinc-200/70 p-1 rounded-xl border border-zinc-200">
             @for (spd of speeds; track spd) {
-            <button (click)="setSpeed(spd)"
-              class="px-2 py-1 rounded-lg text-[11px] font-mono font-medium transition-colors"
-              [ngClass]="playbackSpeed() === spd ? 'bg-indigo-600 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200'">
+            <button type="button" (click)="setSpeed(spd)"
+              class="py-1.5 rounded-lg text-[11px] font-mono font-semibold text-center transition-colors cursor-pointer"
+              [ngClass]="playbackSpeed() === spd ? 'bg-indigo-600 text-white shadow-sm' : 'text-zinc-600 hover:text-zinc-900'">
               {{ spd }}x
             </button>
             }
@@ -252,46 +182,46 @@
         </div>
       </div>
 
-      <!-- 3. Physical Plotter Control & Export Buttons -->
-      <div class="space-y-2.5 pt-2">
+      <!-- 2. Physical Plotter Control & Export Buttons -->
+      <div class="space-y-2.5 lg:order-3">
         <!-- Live Plotter Execution Card -->
         @if (isPlotterActive) {
           @if (plotter.status(); as pst) {
-        <div class="p-3.5 rounded-2xl bg-indigo-950/60 border border-indigo-500/40 space-y-2.5">
+        <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-2.5">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-semibold text-indigo-200 flex items-center gap-2">
+            <span class="font-semibold text-indigo-900 flex items-center gap-2">
               <span class="w-2 h-2 rounded-full"
-                [class.bg-emerald-400]="pst.state === 'printing'" [class.animate-pulse]="pst.state === 'printing'"
-                [class.bg-amber-400]="pst.state === 'paused'"></span>
+                [class.bg-emerald-500]="pst.state === 'printing'" [class.animate-pulse]="pst.state === 'printing'"
+                [class.bg-amber-500]="pst.state === 'paused'"></span>
               {{ pst.state === 'paused' ? 'Plotter in pausa' : (pst.simulated ? 'Stampa Dry-Run...' : 'Stampa su Plotter...') }}
             </span>
-            <span class="font-mono font-bold text-emerald-400">{{ pst.job.progress_percent }}%</span>
+            <span class="font-mono font-bold text-indigo-700">{{ pst.job.progress_percent }}%</span>
           </div>
 
-          <div class="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
-            <div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-300"
+          <div class="w-full h-2 rounded-full bg-indigo-200/80 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-indigo-600 to-emerald-500 transition-all duration-300"
               [style.width.%]="pst.job.progress_percent"></div>
           </div>
 
-          <div class="flex justify-between text-[11px] font-mono text-zinc-400">
+          <div class="flex justify-between text-[11px] font-mono text-zinc-600">
             <span>X {{ pst.position.x_mm.toFixed(1) }} • Y {{ pst.position.y_mm.toFixed(1) }} mm</span>
             <span>Riga {{ pst.job.current_line }}/{{ pst.job.total_lines }}</span>
           </div>
 
           <div class="grid grid-cols-2 gap-2 pt-0.5">
             @if (pst.state === 'printing') {
-            <button (click)="pausePhysicalPrint()"
-              class="py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 text-xs font-semibold cursor-pointer">
+            <button type="button" (click)="pausePhysicalPrint()"
+              class="py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold cursor-pointer">
               Pausa
             </button>
             } @else if (pst.state === 'paused') {
-            <button (click)="resumePhysicalPrint()"
-              class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer">
+            <button type="button" (click)="resumePhysicalPrint()"
+              class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
               Riprendi
             </button>
             }
-            <button (click)="stopPhysicalPrint()"
-              class="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-md shadow-rose-600/25 cursor-pointer">
+            <button type="button" (click)="stopPhysicalPrint()"
+              class="py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-md shadow-rose-600/20 cursor-pointer">
               STOP Emergenza
             </button>
           </div>
@@ -299,8 +229,8 @@
           }
         } @else {
         <!-- Primary Print Button -->
-        <button (click)="startPhysicalPrint()" [disabled]="isStartingPlot() || !gcodeText"
-          class="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 shadow-lg shadow-indigo-600/30 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer">
+        <button type="button" (click)="startPhysicalPrint()" [disabled]="isStartingPlot() || !gcodeText"
+          class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-600/25 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m12 19 7-7 3 3-7 7-3-3z" />
@@ -316,27 +246,27 @@
           }
         </button>
 
-        <button (click)="openPlotterControl.emit()"
-          class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/25 transition-colors cursor-pointer">
+        <button type="button" (click)="openPlotterControl.emit()"
+          class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer">
           Controllo Jog / Imposta Origine (0,0)
         </button>
         }
 
         @if (plotFeedbackError()) {
-        <div class="p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-300 text-xs">
+        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
           {{ plotFeedbackError() }}
         </div>
         }
 
         @if (!isPlotterActive && plotter.status()?.job?.outcome === 'completed' && plotter.status()?.job?.name === gcodeFilename) {
-        <div class="p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs text-center font-medium">
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs text-center font-medium">
           Stampa completata in {{ plotter.status()!.job.elapsed_s }}s!
         </div>
         }
 
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button (click)="downloadGcode()"
-            class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-medium text-xs text-white bg-emerald-600/90 hover:bg-emerald-500 transition-colors cursor-pointer">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" (click)="downloadGcode()"
+            class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-medium text-xs text-white bg-emerald-600 hover:bg-emerald-700 transition-colors cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -346,8 +276,8 @@
             G-Code
           </button>
 
-          <button (click)="downloadSvg()"
-            class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-medium text-xs text-zinc-300 bg-zinc-800 hover:bg-zinc-700/80 transition-colors cursor-pointer">
+          <button type="button" (click)="downloadSvg()"
+            class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-medium text-xs text-zinc-700 bg-zinc-100 hover:bg-zinc-200 border border-zinc-200 transition-colors cursor-pointer">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -356,6 +286,79 @@
             </svg>
             SVG
           </button>
+        </div>
+      </div>
+
+      <!-- 3. Stats Section (in cima su desktop, sotto i controlli su mobile) -->
+      <div class="lg:order-1">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-2.5 flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="m19 9-5 5-4-4-3 3" />
+          </svg>
+          Metriche
+        </h3>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-3 rounded-2xl bg-zinc-50 border border-zinc-200 flex flex-col">
+            <span class="text-[11px] font-medium text-zinc-500 flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-indigo-500 shrink-0">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              Tempo
+            </span>
+            <span class="text-base sm:text-lg font-bold text-zinc-900 font-mono mt-0.5">
+              {{ formatTime(stats.totalTimeSeconds) }}
+            </span>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-zinc-50 border border-zinc-200 flex flex-col">
+            <span class="text-[11px] font-medium text-zinc-500 flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-600 shrink-0">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+              Tratto
+            </span>
+            <span class="text-base sm:text-lg font-bold text-zinc-900 font-mono mt-0.5">
+              {{ (stats.totalDrawLengthMm / 1000).toFixed(2) }} m
+            </span>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-zinc-50 border border-zinc-200 flex flex-col">
+            <span class="text-[11px] font-medium text-zinc-500 flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-amber-500 shrink-0">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              A vuoto
+            </span>
+            <span class="text-base sm:text-lg font-bold text-zinc-900 font-mono mt-0.5">
+              {{ (stats.totalTravelLengthMm / 1000).toFixed(2) }} m
+            </span>
+          </div>
+
+          <div class="p-3 rounded-2xl bg-zinc-50 border border-zinc-200 flex flex-col">
+            <span class="text-[11px] font-medium text-zinc-500 flex items-center gap-1">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-purple-600 shrink-0">
+                <path d="M18 15l-6-6-6 6" />
+              </svg>
+              Alzate
+            </span>
+            <span class="text-base sm:text-lg font-bold text-zinc-900 font-mono mt-0.5">
+              {{ stats.penLifts }}
+            </span>
+          </div>
+        </div>
+
+        <div class="mt-2 px-3 py-1.5 rounded-xl bg-zinc-50 border border-zinc-200 flex justify-between items-center text-xs text-zinc-600">
+          <span>Istruzioni G-Code:</span>
+          <span class="font-mono text-zinc-900 font-semibold">{{ stats.commandCount }} linee</span>
         </div>
       </div>
 

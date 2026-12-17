@@ -262,7 +262,7 @@ export class SimulatorComponent implements OnInit, AfterViewInit, OnDestroy, OnC
     if (!container || !canvas) return;
 
     const rect = container.getBoundingClientRect();
-    const pad = 24;
+    const pad = rect.width < 500 ? 8 : 24;
     const availW = Math.max(120, rect.width - pad * 2);
     const availH = Math.max(120, rect.height - pad * 2);
 

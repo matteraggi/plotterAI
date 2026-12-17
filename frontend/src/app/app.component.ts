@@ -1,13 +1,14 @@
-import { Component, signal, effect, OnInit, OnDestroy } from '@angular/core';
+import { Component, signal, effect, OnInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HeaderComponent } from './header/header.component';
 import { ChatInputComponent, ModelProvider } from './chat-input/chat-input.component';
 import { ChatMessageComponent, ChatMessage } from './chat-message/chat-message.component';
-import { ChatService, GenerateResponse, PrintPayload, PrintResponse } from './services/chat.service';
+import { ChatService, GalleryItem, GenerateResponse, PrintPayload, PrintResponse } from './services/chat.service';
 import { PlotterService } from './services/plotter.service';
 import { ComposerComponent } from './composer/composer.component';
 import { SimulatorComponent } from './simulator/simulator.component';
 import { PlotterControlComponent } from './plotter-control/plotter-control.component';
+import { GalleryDrawerComponent } from './gallery-drawer/gallery-drawer.component';
 
 @Component({
   selector: 'app-root',
@@ -19,11 +20,14 @@ import { PlotterControlComponent } from './plotter-control/plotter-control.compo
     ChatMessageComponent,
     ComposerComponent,
     SimulatorComponent,
-    PlotterControlComponent
+    PlotterControlComponent,
+    GalleryDrawerComponent
   ],
   templateUrl: './app.component.html'
 })
 export class AppComponent implements OnInit, OnDestroy {
+  @ViewChild('chatScrollContainer') chatScrollContainer?: ElementRef<HTMLElement>;
+
   messages = signal<ChatMessage[]>([]);
   isLoading = signal(false);
   showDrawModal = signal(false);
@@ -33,16 +37,18 @@ export class AppComponent implements OnInit, OnDestroy {
 
   showRegenerateModal = signal(false);
   pendingRegenerateMessage = signal<ChatMessage | null>(null);
+  showClearChatModal = signal(false);
 
   showSuccessModal = signal(false);
   isPrinting = signal(false);
   lastPrintResult = signal<PrintResponse | null>(null);
   lastPrintPayload = signal<PrintPayload | null>(null);
 
-  // G-Code Simulator & Plotter Control Signals
+  // G-Code Simulator, Gallery Drawer & Plotter Control Signals
   showSimulator = signal(false);
   simulatorGcode = signal<string>('');
   showPlotterControl = signal(false);
+  showGalleryDrawer = signal(false);
 
   constructor(
     private chatService: ChatService,
@@ -80,6 +86,99 @@ export class AppComponent implements OnInit, OnDestroy {
     this.showPlotterControl.set(false);
   }
 
+  openGalleryDrawer(): void {
+    this.showGalleryDrawer.set(true);
+  }
+
+  closeGalleryDrawer(): void {
+    this.showGalleryDrawer.set(false);
+  }
+
+  handleGalleryCompose(item: GalleryItem): void {
+    if (item.image_url) {
+      this.handleDraw(item.image_url);
+    }
+  }
+
+  handleGallerySimulate(item: GalleryItem): void {
+    if (!item.gcode_url || !item.gcode_filename) return;
+    this.chatService.fetchGcode(item.gcode_url).subscribe({
+      next: (gcode) => {
+        const linesCount = gcode.split(/\r?\n/).length;
+        this.lastPrintResult.set({
+          status: 'success',
+          message: 'Loaded from gallery',
+          details: {
+            svg: item.svg_filename || '',
+            svg_url: item.svg_url || '',
+            gcode: item.gcode_filename!,
+            gcode_url: item.gcode_url!,
+            gcode_content: gcode,
+            commands: linesCount
+          }
+        });
+        if (item.image_url) {
+          this.lastPrintPayload.set({
+            imageUrl: item.image_url,
+            x_mm: 52.5,
+            y_mm: 96,
+            width_mm: 105,
+            height_mm: 105,
+            rotation: 0,
+            pen_width_mm: 0.5,
+            fill_mode: 'hybrid',
+            epsilon: 1.2
+          });
+        }
+        this.simulatorGcode.set(gcode);
+        this.showSimulator.set(true);
+      },
+      error: (err) => {
+        console.error('[App] Failed to load gallery gcode:', err);
+      }
+    });
+  }
+
+  requestNewChat(): void {
+    if (this.messages().length === 0) return;
+    this.showClearChatModal.set(true);
+  }
+
+  cancelNewChat(): void {
+    this.showClearChatModal.set(false);
+  }
+
+  confirmNewChat(): void {
+    this.messages.set([]);
+    localStorage.removeItem('plotter_chat_history');
+    this.showClearChatModal.set(false);
+  }
+
+  private scrollChatToBottom(): void {
+    setTimeout(() => {
+      const el = this.chatScrollContainer?.nativeElement;
+      if (el) {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      }
+    }, 50);
+  }
+
+  private formatHttpError(err: any): string {
+    if (err?.error?.detail) {
+      return String(err.error.detail);
+    }
+    if (err?.status === 0) {
+      return 'Connessione al server persa (la richiesta non ha raggiunto il backend). Verifica la rete/Wi-Fi o ricarica la pagina e riprova.';
+    }
+    if (typeof err?.error === 'string' && err.error.trim()) {
+      return err.error.trim().slice(0, 180);
+    }
+    if (err?.status) {
+      return `Errore HTTP ${err.status}${err.statusText ? ' (' + err.statusText + ')' : ''}. Riprova o cambia modello.`;
+    }
+    return 'Si è verificato un errore durante la generazione del disegno. Riprova o cambia modello.';
+  }
+
   handleSend(payload: { prompt: string, style: 'icon' | 'illustration', provider: ModelProvider }) {
     const { prompt, style, provider } = payload;
     // Add user message
@@ -91,7 +190,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.messages.update(msgs => [...msgs, userMsg]);
 
     // Initial scroll
-    setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50);
+    this.scrollChatToBottom();
 
     // Call API
     this.isLoading.set(true);
@@ -107,23 +206,28 @@ export class AppComponent implements OnInit, OnDestroy {
           imageUrl: response.image_url,
           originalPrompt: prompt,
           originalStyle: style,
-          originalProvider: provider
+          originalProvider: response.provider || provider,
+          modelUsed: response.model_used,
+          requestedModel: response.requested_model ?? undefined,
+          usedFallback: response.used_fallback ?? false
         };
         console.log('[App] Created AI message with URL:', aiMsg.imageUrl);
         this.messages.update(msgs => [...msgs, aiMsg]);
-        setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50);
+        this.scrollChatToBottom();
       },
       error: (err: any) => {
         this.isLoading.set(false);
         console.error('[App] Error in subscription:', err);
-        const errMsgText = err?.error?.detail || 'Scusa, si è verificato un errore durante la generazione del disegno.';
+        const errMsgText = this.formatHttpError(err);
         const errorMsg: ChatMessage = {
           id: (Date.now() + 1).toString(),
           role: 'ai',
-          content: `Errore (${provider}): ${errMsgText}`
+          content: errMsgText,
+          originalProvider: provider,
+          isError: true
         };
         this.messages.update(msgs => [...msgs, errorMsg]);
-        setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50);
+        this.scrollChatToBottom();
       }
     });
   }
@@ -146,7 +250,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
     let prompt = message.originalPrompt;
     let style = message.originalStyle;
-    let provider = message.originalProvider || 'google';
+    let provider = message.originalProvider || 'openai';
 
     // Fallback: look for previous user message
     if (!prompt) {
@@ -188,7 +292,10 @@ export class AppComponent implements OnInit, OnDestroy {
               imageUrl: response.image_url,
               originalPrompt: prompt,
               originalStyle: style,
-              originalProvider: provider
+              originalProvider: response.provider || provider,
+              modelUsed: response.model_used,
+              requestedModel: response.requested_model ?? undefined,
+              usedFallback: response.used_fallback ?? false
             };
           }
           return m;
@@ -197,16 +304,20 @@ export class AppComponent implements OnInit, OnDestroy {
       error: (err: any) => {
         this.isLoading.set(false);
         console.error('[App] Error regenerating:', err);
-        const errMsg = err?.error?.detail || 'Errore durante la rigenerazione dell\'immagine.';
-        alert(errMsg);
+        const errMsg = this.formatHttpError(err);
 
-        // Restore old image on error
-        this.messages.update(msgs => msgs.map(m => {
-          if (m.id === message.id) {
-            return { ...m, imageUrl: oldImageUrl };
+        // Restore old image on error and append a clean error card
+        this.messages.update(msgs => [
+          ...msgs.map(m => (m.id === message.id ? { ...m, imageUrl: oldImageUrl } : m)),
+          {
+            id: (Date.now() + 1).toString(),
+            role: 'ai' as const,
+            content: errMsg,
+            originalProvider: provider,
+            isError: true
           }
-          return m;
-        }));
+        ]);
+        this.scrollChatToBottom();
       }
     });
   }

@@ -10,6 +10,7 @@ import { PlotterService } from '../services/plotter.service';
   styles: []
 })
 export class HeaderComponent {
+  @Output() openDrawer = new EventEmitter<void>();
   @Output() openPlotterControl = new EventEmitter<void>();
 
   constructor(public plotter: PlotterService) {}

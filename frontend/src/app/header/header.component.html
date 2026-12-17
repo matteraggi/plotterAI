@@ -1,12 +1,23 @@
 <header
-    class="sticky top-0 z-50 w-full backdrop-blur-md bg-white/70 dark:bg-zinc-900/70 border-b border-zinc-200 dark:border-zinc-800">
-    <div class="max-w-screen-xl mx-auto relative flex items-center justify-center h-16 px-4">
+    class="shrink-0 z-30 w-full backdrop-blur-md bg-white/95 border-b border-zinc-200">
+    <div class="max-w-screen-xl mx-auto relative flex items-center justify-center h-14 sm:h-16 px-4">
+        <button type="button" (click)="openDrawer.emit()" title="Apri Galleria e Nuova chat"
+            class="absolute left-4 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer bg-white/90 hover:bg-zinc-50 border-zinc-200 text-zinc-700 hover:text-zinc-900 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="4" x2="20" y1="6" y2="6" />
+                <line x1="4" x2="20" y1="12" y2="12" />
+                <line x1="4" x2="20" y1="18" y2="18" />
+            </svg>
+            <span class="hidden sm:inline">Galleria</span>
+        </button>
+
         <h1 class="text-xl font-semibold bg-gradient-to-r from-indigo-500 to-purple-600 bg-clip-text text-transparent">
             plotterAI
         </h1>
 
         <button type="button" (click)="openPlotterControl.emit()" title="Apri Controllo & Calibrazione Plotter"
-            class="absolute right-4 flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer bg-white/90 hover:bg-zinc-50 dark:bg-zinc-800/90 dark:hover:bg-zinc-800 border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 shadow-sm">
+            class="absolute right-4 flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer bg-white/90 hover:bg-zinc-50 border-zinc-200 text-zinc-700 shadow-sm">
             @if (!plotter.isConnected()) {
             <span class="w-2 h-2 rounded-full bg-zinc-400"></span>
             <span class="hidden sm:inline">Plotter</span>
@@ -17,17 +28,17 @@
                 [class.bg-amber-500]="st.state === 'paused'"
                 [class.bg-rose-500]="st.state === 'error' || st.state === 'stopping'"></span>
             @if (st.state === 'printing') {
-            <span class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
+            <span class="font-mono font-semibold text-indigo-600">
                 {{ st.job.progress_percent }}%
             </span>
             } @else if (st.state === 'paused') {
-            <span class="font-semibold text-amber-600 dark:text-amber-400">Pausa</span>
+            <span class="font-semibold text-amber-600">Pausa</span>
             } @else if (st.state === 'error') {
-            <span class="font-semibold text-rose-600 dark:text-rose-400">Errore</span>
+            <span class="font-semibold text-rose-600">Errore</span>
             } @else {
             <span class="hidden sm:inline">Plotter</span>
             @if (st.simulated) {
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
                 Dry-Run
             </span>
             }
