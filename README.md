@@ -48,24 +48,41 @@ NOVITA_API_KEY=...
 
 ---
 
-## Sviluppo locale su PC (Dry-Run automatico)
+## Avvio rapido su PC (Dry-Run automatico)
 
-1. **Backend**:
+Dalla root del progetto usa lo script [run.sh](file:///home/matteoraggi/Code/plotterAI/run.sh) (crea `backend/.venv` e compila Angular automaticamente se mancano):
+
+- **Avvio rapido All-in-One** (FastAPI serve sia le API sia la UI Angular su `http://localhost:8000`):
+  ```bash
+  ./run.sh
+  ```
+- **Dopo modifiche al frontend** (forza una nuova build `npm run build` e avvia tutto su `:8000`):
+  ```bash
+  ./run.sh --build
+  ```
+- **Modalità sviluppo frontend con live-reload** (avvia insieme backend `:8000` e `ng serve` `:4200` nello stesso terminale; `Ctrl+C` li ferma entrambi):
+  ```bash
+  ./run.sh --dev
+  ```
+
+*(La prima volta `./run.sh` impiega ~1 minuto per creare `backend/.venv` e installare `requirements.txt`; dalla seconda volta parte subito. Fuori dal Raspberry Pi il controller attiva automaticamente la modalità simulata **Dry-Run**.)*
+
+### Avvio manuale (senza `run.sh`)
+
+1. **Build Frontend** (necessaria almeno una volta se vuoi aprire tutto su `:8000` senza `ng serve`):
+   ```bash
+   cd frontend
+   npm install
+   npm run build
+   ```
+2. **Backend**:
    ```bash
    cd backend
    python3 -m venv .venv
    source .venv/bin/activate   # su Windows: .\.venv\Scripts\Activate.ps1
    pip install -r requirements.txt
-   uvicorn app.main:app --reload --port 8000
+   uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
    ```
-2. **Frontend** (con proxy automatico verso `:8000`):
-   ```bash
-   cd frontend
-   npm install
-   npm start
-   ```
-   Apri `http://localhost:4200`. Fuori dal Raspberry Pi il controller attiva automaticamente il driver simulato (`Dry-Run`).
-
 3. **Test automatici del motore plotter**:
    ```bash
    python3 -m unittest discover -s backend/tests -v
