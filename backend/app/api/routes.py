@@ -1,15 +1,61 @@
 from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 from pydantic import BaseModel
-from app.services.image_generation import image_generation_service
+from app.services.image_generation import (
+    format_friendly_generation_error,
+    image_generation_service,
+)
 from app.services.processing import processing_service
 from app.services.vectorization import vectorization_service
 from app.services.gcode import gcode_service
+from app.core.ai_models import get_provider_catalog
 from app.core.config import settings
+from datetime import datetime, timezone
+import json
 import os
+import re
 import traceback
 from pathlib import Path
 
 router = APIRouter()
+
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+GALLERY_META_PATH = STATIC_DIR / "gallery_meta.json"
+_SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def _load_gallery_meta() -> dict:
+    if not GALLERY_META_PATH.is_file():
+        return {}
+    try:
+        return json.loads(GALLERY_META_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _save_gallery_meta(meta: dict) -> None:
+    try:
+        STATIC_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = GALLERY_META_PATH.with_suffix(".tmp")
+        tmp.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, GALLERY_META_PATH)
+    except Exception as exc:
+        print(f"[Gallery] Errore salvataggio metadata: {exc}")
+
+
+def _record_gallery_meta(image_url: str, prompt: str, provider: str, model_used: str) -> None:
+    if not image_url or "/static/" not in image_url:
+        return
+    filename = Path(image_url.split("/static/")[-1].split("?")[0]).name
+    item_id = Path(filename).stem
+    meta = _load_gallery_meta()
+    meta[item_id] = {
+        "prompt": prompt,
+        "provider": provider,
+        "model_used": model_used,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    _save_gallery_meta(meta)
 
 # --- Modelli Pydantic ---
 class GenerateRequest(BaseModel):
@@ -28,6 +74,10 @@ class GenerateRequest(BaseModel):
 class GenerateResponse(BaseModel):
     image_url: str
     prompt: str
+    provider: str
+    model_used: str
+    requested_model: str | None = None
+    used_fallback: bool = False
 
 class PrintRequest(BaseModel):
     imageUrl: str
@@ -46,24 +96,172 @@ class PrintRequest(BaseModel):
 def health_check():
     return {"status": "ok"}
 
+@router.get("/models")
+def list_models():
+    """Restituisce i provider configurati e gli ID modello attivi dal registro centrale."""
+    return {
+        "default_provider": image_generation_service._determine_provider(),
+        "providers": get_provider_catalog(),
+    }
+
+
+@router.get("/gallery")
+def list_gallery():
+    """
+    Restituisce tutti i disegni salvati in backend/app/static/ raggruppati per ID
+    (con immagine originale, SVG e G-Code associati), ordinati dal più recente.
+    """
+    STATIC_DIR.mkdir(parents=True, exist_ok=True)
+    meta = _load_gallery_meta()
+    grouped: dict[str, dict] = {}
+
+    for entry in STATIC_DIR.iterdir():
+        if not entry.is_file():
+            continue
+        name = entry.name
+        if name.startswith(".") or name == GALLERY_META_PATH.name or name.endswith(".tmp"):
+            continue
+
+        suffix = entry.suffix.lower()
+        stem = entry.stem
+        is_processed = stem.endswith("_processed")
+        item_id = stem[:-len("_processed")] if is_processed else stem
+
+        if not item_id or not _SAFE_ID_RE.match(item_id):
+            continue
+
+        stat = entry.stat()
+        bucket = grouped.setdefault(
+            item_id,
+            {
+                "id": item_id,
+                "image_url": None,
+                "processed_url": None,
+                "svg_url": None,
+                "svg_filename": None,
+                "gcode_url": None,
+                "gcode_filename": None,
+                "has_gcode": False,
+                "has_svg": False,
+                "updated_ts": 0.0,
+            },
+        )
+        bucket["updated_ts"] = max(bucket["updated_ts"], stat.st_mtime)
+
+        if suffix in _IMAGE_EXTS:
+            if is_processed:
+                bucket["processed_url"] = f"/static/{name}"
+            else:
+                bucket["image_url"] = f"/static/{name}"
+        elif suffix == ".svg":
+            bucket["svg_url"] = f"/static/{name}"
+            bucket["svg_filename"] = name
+            bucket["has_svg"] = True
+        elif suffix == ".gcode":
+            bucket["gcode_url"] = f"/static/{name}"
+            bucket["gcode_filename"] = name
+            bucket["has_gcode"] = True
+
+    items = []
+    for item_id, bucket in grouped.items():
+        # Mostra solo elementi con almeno un'immagine o un G-Code/SVG valido
+        preview_url = bucket["image_url"] or bucket["processed_url"] or bucket["svg_url"]
+        if not preview_url:
+            continue
+
+        item_meta = meta.get(item_id, {})
+        updated_iso = datetime.fromtimestamp(bucket["updated_ts"], tz=timezone.utc).isoformat()
+        items.append(
+            {
+                "id": item_id,
+                "prompt": item_meta.get("prompt"),
+                "provider": item_meta.get("provider"),
+                "model_used": item_meta.get("model_used"),
+                "image_url": bucket["image_url"],
+                "preview_url": preview_url,
+                "svg_url": bucket["svg_url"],
+                "svg_filename": bucket["svg_filename"],
+                "gcode_url": bucket["gcode_url"],
+                "gcode_filename": bucket["gcode_filename"],
+                "has_gcode": bucket["has_gcode"],
+                "has_svg": bucket["has_svg"],
+                "created_at": item_meta.get("created_at") or updated_iso,
+                "updated_ts": bucket["updated_ts"],
+            }
+        )
+
+    items.sort(key=lambda x: x["updated_ts"], reverse=True)
+    for item in items:
+        item.pop("updated_ts", None)
+
+    return {"items": items, "total": len(items)}
+
+
+@router.delete("/gallery/{item_id}")
+def delete_gallery_item(item_id: str):
+    """Elimina un disegno e tutti i suoi file collegati (_processed, .svg, .gcode)."""
+    safe_id = Path(item_id).name
+    if not safe_id or safe_id != item_id or not _SAFE_ID_RE.match(safe_id):
+        raise HTTPException(status_code=400, detail="ID disegno non valido.")
+
+    candidates = [
+        f"{safe_id}{ext}" for ext in _IMAGE_EXTS
+    ] + [
+        f"{safe_id}_processed{ext}" for ext in _IMAGE_EXTS
+    ] + [
+        f"{safe_id}.svg",
+        f"{safe_id}.gcode",
+    ]
+
+    deleted: list[str] = []
+    for fname in candidates:
+        fpath = STATIC_DIR / fname
+        if fpath.is_file():
+            fpath.unlink()
+            deleted.append(fname)
+
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Disegno non trovato.")
+
+    meta = _load_gallery_meta()
+    if safe_id in meta:
+        meta.pop(safe_id, None)
+        _save_gallery_meta(meta)
+
+    return {"status": "deleted", "id": safe_id, "deleted_files": deleted}
+
 @router.post("/generate", response_model=GenerateResponse)
 async def generate_image(request: GenerateRequest, req: Request):
     try:
         # Passiamo la complexity e il provider al service
         complexity = request.resolved_complexity()
-        image_result = await image_generation_service.generate_image(
-            request.prompt, 
-            complexity, 
-            request.provider
+        result = await image_generation_service.generate_image(
+            request.prompt,
+            complexity,
+            request.provider,
         )
-        
-        # Restituiamo path relativo /static/... così funziona su qualsiasi host/IP (plotterpi.local, QR code, dev proxy)
-        image_url = image_result
 
-        return GenerateResponse(image_url=image_url, prompt=request.prompt)
+        # Salva metadati (prompt e modello) per la Galleria condivisa
+        _record_gallery_meta(
+            image_url=result.image_url,
+            prompt=request.prompt,
+            provider=result.provider,
+            model_used=result.model_used,
+        )
+
+        # Restituiamo path relativo /static/... + metadati esatti sul modello usato (e eventuale fallback)
+        return GenerateResponse(
+            image_url=result.image_url,
+            prompt=request.prompt,
+            provider=result.provider,
+            model_used=result.model_used,
+            requested_model=result.requested_model,
+            used_fallback=result.used_fallback,
+        )
     except Exception as e:
         print(f"ERROR GENERATION: {e}")
-        raise HTTPException(status_code=500, detail=f"Generation failed: {str(e)}")
+        friendly = format_friendly_generation_error(request.provider, e)
+        raise HTTPException(status_code=500, detail=friendly)
 
 # NOTA: Rimosso 'async' perché le operazioni di immagine sono CPU-bound (pesanti)
 # Usando 'def' standard, FastAPI le esegue in un threadpool senza bloccare gli altri utenti
