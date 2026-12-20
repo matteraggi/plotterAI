@@ -171,6 +171,7 @@ class PlotterController:
             hardware_keys = {
                 "pin_step_x", "pin_dir_x", "pin_ena_x",
                 "pin_step_y", "pin_dir_y", "pin_ena_y",
+                "enable_x_active_high", "enable_y_active_high",
                 "pin_servo_z", "servo_min_pulse_us", "servo_max_pulse_us",
                 "use_pigpio", "simulate",
             }
@@ -223,6 +224,22 @@ class PlotterController:
             self._require_idle("impossibile reimpostare l'origine durante la stampa")
             self._step_x = 0
             self._step_y = 0
+            if self._state == PlotterState.ERROR:
+                self._state = PlotterState.IDLE
+                self._last_error = None
+            return self.get_status()
+
+    def set_center(self) -> dict[str, Any]:
+        """
+        Imposta la posizione fisica corrente come centro geometrico del foglio A4
+        (105.0 mm, 148.5 mm), utile per partire dal centro del piano senza finecorsa.
+        """
+        with self._lock:
+            self._require_idle("impossibile impostare il centro durante la stampa")
+            center_x_mm = self._config.paper_width_mm / 2.0
+            center_y_mm = self._config.paper_height_mm / 2.0
+            self._step_x = int(round(center_x_mm * self._config.steps_per_mm_x))
+            self._step_y = int(round(center_y_mm * self._config.steps_per_mm_y))
             if self._state == PlotterState.ERROR:
                 self._state = PlotterState.IDLE
                 self._last_error = None

@@ -18,13 +18,17 @@ class PlotterConfig:
     """
 
     # --- Pin GPIO (numerazione BCM / gpiozero) ---
-    pin_step_x: int = 17
-    pin_dir_x: int = 27
-    pin_ena_x: int = 22  # attivo basso: .off() abilita, .on() disabilita
+    pin_step_x: int = 23
+    pin_dir_x: int = 24
+    pin_ena_x: int = 25
 
-    pin_step_y: int = 23
-    pin_dir_y: int = 24
-    pin_ena_y: int = 25  # attivo basso: .off() abilita, .on() disabilita
+    pin_step_y: int = 17
+    pin_dir_y: int = 27
+    pin_ena_y: int = 22
+
+    # Polarità segnale ENA per singolo asse: True = attivo alto (HIGH abilita), False = attivo basso (LOW abilita)
+    enable_x_active_high: bool = False
+    enable_y_active_high: bool = True
 
     pin_servo_z: int = 19  # Pin fisico 35 (SG90 PWM)
 

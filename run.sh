@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Script rapido per avviare PlotterAI in locale su Linux / Raspberry Pi.
+# Script rapido per avviare PlotterAI in locale (Linux / Raspberry Pi / Windows Git Bash).
 #
 # Uso:
 #   ./run.sh            -> Avvio All-in-One (FastAPI serve API + UI su http://localhost:8000)
@@ -14,6 +14,34 @@ BACKEND_DIR="${PROJECT_ROOT}/backend"
 FRONTEND_DIR="${PROJECT_ROOT}/frontend"
 VENV_DIR="${BACKEND_DIR}/.venv"
 DIST_INDEX="${FRONTEND_DIR}/dist/frontend/browser/index.html"
+
+IS_WINDOWS=false
+case "$(uname -s 2>/dev/null || echo "")" in
+  MINGW*|MSYS*|CYGWIN*) IS_WINDOWS=true ;;
+esac
+
+if [ "${IS_WINDOWS}" = true ]; then
+  VENV_BIN="${VENV_DIR}/Scripts"
+  PYTHON_BIN="${VENV_BIN}/python.exe"
+  PIP_BIN="${VENV_BIN}/pip.exe"
+  UVICORN_BIN="${VENV_BIN}/uvicorn.exe"
+else
+  VENV_BIN="${VENV_DIR}/bin"
+  PYTHON_BIN="${VENV_BIN}/python"
+  PIP_BIN="${VENV_BIN}/pip"
+  UVICORN_BIN="${VENV_BIN}/uvicorn"
+fi
+
+find_system_python() {
+  if command -v python3 >/dev/null 2>&1 && python3 -c "import sys" >/dev/null 2>&1; then
+    echo "python3"
+  elif command -v python >/dev/null 2>&1 && python -c "import sys" >/dev/null 2>&1; then
+    echo "python"
+  else
+    echo "Errore: Python 3 non trovato nel PATH." >&2
+    exit 1
+  fi
+}
 
 MODE="all-in-one"
 FORCE_BUILD=false
@@ -36,11 +64,12 @@ for arg in "$@"; do
 done
 
 ensure_backend() {
-  if [ ! -x "${VENV_DIR}/bin/uvicorn" ]; then
+  if [ ! -f "${UVICORN_BIN}" ]; then
     echo "[Backend] Creo virtualenv e installo dipendenze in backend/.venv..."
-    python3 -m venv "${VENV_DIR}"
-    "${VENV_DIR}/bin/pip" install --upgrade pip
-    "${VENV_DIR}/bin/pip" install -r "${BACKEND_DIR}/requirements.txt"
+    SYS_PYTHON="$(find_system_python)"
+    "${SYS_PYTHON}" -m venv "${VENV_DIR}"
+    "${PYTHON_BIN}" -m pip install --upgrade pip
+    "${PIP_BIN}" install -r "${BACKEND_DIR}/requirements.txt"
   fi
 }
 
@@ -70,7 +99,7 @@ if [ "${MODE}" = "dev" ]; then
   echo "  Premi Ctrl+C per fermare entrambi."
   echo ""
 
-  (cd "${BACKEND_DIR}" && "${VENV_DIR}/bin/uvicorn" app.main:app --reload --host 0.0.0.0 --port "${PORT}" --timeout-keep-alive 30) &
+  (cd "${BACKEND_DIR}" && "${UVICORN_BIN}" app.main:app --reload --host 0.0.0.0 --port "${PORT}" --timeout-keep-alive 30) &
   BACK_PID=$!
 
   cleanup() {
@@ -93,5 +122,5 @@ else
   echo ""
 
   cd "${BACKEND_DIR}"
-  exec "${VENV_DIR}/bin/uvicorn" app.main:app --reload --host 0.0.0.0 --port "${PORT}" --timeout-keep-alive 30
+  exec "${UVICORN_BIN}" app.main:app --reload --host 0.0.0.0 --port "${PORT}" --timeout-keep-alive 30
 fi

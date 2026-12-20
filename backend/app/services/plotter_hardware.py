@@ -77,16 +77,15 @@ class GpioZeroHardware(PlotterHardware):
         self._dir_y_state: bool | None = None
         self._motors_enabled = False
 
-        # Stepper X (GPIO 17, 27, 22)
+        # Stepper X
         self._step_x = DigitalOutputDevice(config.pin_step_x, initial_value=False)
         self._dir_x = DigitalOutputDevice(config.pin_dir_x, initial_value=False)
-        # Attivo basso: initial_value=True mantiene il driver disabilitato all'avvio
-        self._ena_x = DigitalOutputDevice(config.pin_ena_x, initial_value=True)
+        self._ena_x = DigitalOutputDevice(config.pin_ena_x, initial_value=(not config.enable_x_active_high))
 
-        # Stepper Y (GPIO 23, 24, 25)
+        # Stepper Y
         self._step_y = DigitalOutputDevice(config.pin_step_y, initial_value=False)
         self._dir_y = DigitalOutputDevice(config.pin_dir_y, initial_value=False)
-        self._ena_y = DigitalOutputDevice(config.pin_ena_y, initial_value=True)
+        self._ena_y = DigitalOutputDevice(config.pin_ena_y, initial_value=(not config.enable_y_active_high))
 
         # Servo Z (SG90 su GPIO 19): tenta PiGPIOFactory se configurato e pigpiod attivo
         servo_factory = None
@@ -113,12 +112,16 @@ class GpioZeroHardware(PlotterHardware):
         )
 
     def enable_motors(self, enabled: bool) -> None:
-        if enabled:
-            self._ena_x.off()
-            self._ena_y.off()
-        else:
+        pin_x_active = enabled if self._config.enable_x_active_high else (not enabled)
+        pin_y_active = enabled if self._config.enable_y_active_high else (not enabled)
+        if pin_x_active:
             self._ena_x.on()
+        else:
+            self._ena_x.off()
+        if pin_y_active:
             self._ena_y.on()
+        else:
+            self._ena_y.off()
         self._motors_enabled = enabled
 
     def set_direction(self, axis: str, positive: bool) -> None:

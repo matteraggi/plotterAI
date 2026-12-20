@@ -1,2 +1,1 @@
-# Exclude test fixtures from GitHub language statistics
-backend/tests/fixtures/** linguist-vendored
+*.sh text eol=lf

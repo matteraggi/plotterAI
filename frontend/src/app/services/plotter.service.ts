@@ -202,6 +202,10 @@ export class PlotterService {
     return this.postStatus('/set-origin');
   }
 
+  setCenter(): Observable<PlotterStatus> {
+    return this.postStatus('/set-center');
+  }
+
   setPen(down: boolean): Observable<PlotterStatus> {
     return this.postStatus('/pen', { down, force: true });
   }

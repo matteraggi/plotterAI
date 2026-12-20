@@ -13,8 +13,8 @@ export class PlotterControlComponent implements OnInit {
   @Output() close = new EventEmitter<void>();
 
   activeTab = signal<'control' | 'calibration'>('control');
-  jogStepMm = signal<number>(10);
-  allowFreeJog = signal<boolean>(false);
+  jogStepMm = signal<number>(1);
+  allowFreeJog = signal<boolean>(true);
 
   // Calibrazione locale (editabile prima di salvare)
   testAngle = signal<number>(0);
@@ -34,7 +34,7 @@ export class PlotterControlComponent implements OnInit {
   feedbackMsg = signal<string | null>(null);
   isSaving = signal<boolean>(false);
 
-  readonly stepOptions = [1, 5, 10, 50];
+  readonly stepOptions = [0.5, 1, 5, 10];
   readonly microstepOptions = [1, 2, 4, 8, 16, 32];
 
   constructor(public plotter: PlotterService) {}
@@ -103,6 +103,13 @@ export class PlotterControlComponent implements OnInit {
   setOrigin(): void {
     this.plotter.setOrigin().subscribe({
       next: () => this.showFeedback('Origine (0, 0) impostata sulla posizione attuale!'),
+      error: () => {}
+    });
+  }
+
+  setCenter(): void {
+    this.plotter.setCenter().subscribe({
+      next: () => this.showFeedback('Centro A4 (105, 148.5 mm) impostato sulla posizione attuale!'),
       error: () => {}
     });
   }

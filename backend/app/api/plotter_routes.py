@@ -187,6 +187,14 @@ def set_plotter_origin() -> dict[str, Any]:
         _handle_plotter_error(exc)
 
 
+@plotter_router.post("/set-center")
+def set_plotter_center() -> dict[str, Any]:
+    try:
+        return get_plotter_controller().set_center()
+    except Exception as exc:
+        _handle_plotter_error(exc)
+
+
 @plotter_router.post("/pen")
 def set_plotter_pen(request: PenRequest) -> dict[str, Any]:
     try:
