@@ -22,6 +22,8 @@ class StartPlotRequest(BaseModel):
     gcode_filename: str | None = None
     gcode_content: str | None = None
     job_name: str | None = None
+    paper_width_mm: float | None = Field(default=None, gt=0)
+    paper_height_mm: float | None = Field(default=None, gt=0)
 
 
 class JogRequest(BaseModel):
@@ -105,7 +107,17 @@ def start_plot(request: StartPlotRequest) -> dict[str, Any]:
         if not gcode_text or not gcode_text.strip():
             raise ValueError("Specificare gcode_filename oppure gcode_content")
 
-        return get_plotter_controller().start_gcode(
+        ctrl = get_plotter_controller()
+        if request.paper_width_mm is not None and request.paper_height_mm is not None:
+            ctrl.update_config(
+                {
+                    "paper_width_mm": request.paper_width_mm,
+                    "paper_height_mm": request.paper_height_mm,
+                },
+                persist=False,
+            )
+
+        return ctrl.start_gcode(
             gcode_text=gcode_text,
             job_name=job_name or "plot.gcode",
         )

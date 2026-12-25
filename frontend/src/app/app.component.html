@@ -325,6 +325,9 @@
   [penWidthMm]="lastPrintPayload()?.pen_width_mm ?? 0.5"
   [fillMode]="lastPrintPayload()?.fill_mode ?? 'hybrid'"
   [epsilon]="lastPrintPayload()?.epsilon ?? 1.2"
+  [paperFormat]="lastPrintPayload()?.paper_format ?? 'A4'"
+  [paperWidthMm]="lastPrintPayload()?.paper_width_mm ?? 297"
+  [paperHeightMm]="lastPrintPayload()?.paper_height_mm ?? 210"
   (editParameters)="handleSimulatorEditParameters()"
   (openPlotterControl)="openPlotterControl()"
   (close)="closeSimulator()">

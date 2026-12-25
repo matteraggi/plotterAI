@@ -20,7 +20,7 @@
           Simulatore
         </h2>
         <span class="hidden md:inline-flex text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-mono font-medium border border-emerald-200 shrink-0">
-          A4 (210×297 mm)
+          {{ paperFormat }} ({{ paperWidthMm }}×{{ paperHeightMm }} mm)
         </span>
         <span class="hidden sm:inline-flex text-xs px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-mono font-medium border border-indigo-200 items-center gap-1 shrink-0">
           {{ penWidthMm }} mm • {{ fillMode === 'hybrid' ? 'Ibrido' : (fillMode === 'outline' ? 'Outline' : 'Centerline') }}

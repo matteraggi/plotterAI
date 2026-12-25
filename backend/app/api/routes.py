@@ -89,6 +89,8 @@ class PrintRequest(BaseModel):
     pen_width_mm: float = 0.5
     fill_mode: str = "hybrid"
     epsilon: float = 1.2
+    paper_width_mm: float = 297.0
+    paper_height_mm: float = 210.0
 
 # --- Routes ---
 
@@ -320,7 +322,8 @@ def print_image(request: PrintRequest):
             target_y=request.y_mm,
             target_width=request.width_mm,
             target_height=request.height_mm,
-            rotation=request.rotation
+            rotation=request.rotation,
+            paper_height_mm=request.paper_height_mm
         )
         
         # D. Invio ai motori (su Raspberry Pi)

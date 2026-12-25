@@ -57,6 +57,9 @@ export interface PrintPayload {
     pen_width_mm?: number;
     fill_mode?: 'hybrid' | 'outline' | 'centerline';
     epsilon?: number;
+    paper_format?: 'A4' | 'A3';
+    paper_width_mm?: number;
+    paper_height_mm?: number;
 }
 
 export interface PrintResponse {

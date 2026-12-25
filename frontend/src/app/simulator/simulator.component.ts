@@ -58,6 +58,9 @@ export class SimulatorComponent implements OnInit, AfterViewInit, OnDestroy, OnC
   @Input() penWidthMm: number = 0.5;
   @Input() fillMode: string = 'hybrid';
   @Input() epsilon: number = 1.2;
+  @Input() paperFormat: string = 'A4';
+  @Input() paperWidthMm: number = 297;
+  @Input() paperHeightMm: number = 210;
 
   @Output() close = new EventEmitter<void>();
   @Output() editParameters = new EventEmitter<void>();
@@ -71,9 +74,8 @@ export class SimulatorComponent implements OnInit, AfterViewInit, OnDestroy, OnC
   @ViewChild('plotterCanvas', { static: false }) canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('canvasContainer', { static: false }) containerRef!: ElementRef<HTMLDivElement>;
 
-  // A4 paper dimensions in mm
-  readonly paperWidthMm = 210;
-  readonly paperHeightMm = 297;
+  // Paper dimensions in mm (default A4 landscape: 297x210)
+  // Now configured via @Input() paperWidthMm / paperHeightMm
 
   // Parsed data
   segments: GCodeSegment[] = [];
@@ -534,8 +536,18 @@ export class SimulatorComponent implements OnInit, AfterViewInit, OnDestroy, OnC
     this.plotFeedbackError.set(null);
     this.isStartingPlot.set(true);
     const payload = this.gcodeFilename
-      ? { gcode_filename: this.gcodeFilename, job_name: this.gcodeFilename }
-      : { gcode_content: this.gcodeText, job_name: this.gcodeFilename || 'plot.gcode' };
+      ? {
+          gcode_filename: this.gcodeFilename,
+          job_name: this.gcodeFilename,
+          paper_width_mm: this.paperWidthMm,
+          paper_height_mm: this.paperHeightMm
+        }
+      : {
+          gcode_content: this.gcodeText,
+          job_name: this.gcodeFilename || 'plot.gcode',
+          paper_width_mm: this.paperWidthMm,
+          paper_height_mm: this.paperHeightMm
+        };
 
     this.plotter.startPrint(payload).subscribe({
       next: () => {

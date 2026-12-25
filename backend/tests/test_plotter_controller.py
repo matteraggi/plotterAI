@@ -129,13 +129,13 @@ class TestMotionAndBresenham(unittest.TestCase):
     def test_soft_limits_enforced(self):
         ctrl, _ = make_fast_controller()
         # Tolleranza di arrotondamento (es. -0.1 mm) viene clampata a 0.0
-        ctrl.move_to(-0.1, 297.2)
+        ctrl.move_to(-0.1, 210.2)
         self.assertAlmostEqual(ctrl.x_mm, 0.0)
-        self.assertAlmostEqual(ctrl.y_mm, 297.0)
+        self.assertAlmostEqual(ctrl.y_mm, 210.0)
 
         # Oltre tolleranza solleva PlotterBoundsError
         with self.assertRaises(PlotterBoundsError):
-            ctrl.move_to(215.0, 10.0)
+            ctrl.move_to(305.0, 10.0)
         with self.assertRaises(PlotterBoundsError):
             ctrl.move_to(10.0, -5.0)
 
@@ -241,7 +241,7 @@ class TestGCodeExecutionAndStateMachine(unittest.TestCase):
             "G90",
             "G0 X10 Y10 F3000",
             "G1 Z0 F1200",
-            "G1 X250 Y10 F1200",  # > 210 mm!
+            "G1 X350 Y10 F1200",  # > 297 mm!
         ])
         ctrl, hw = make_fast_controller()
         ctrl.start_gcode(bad_gcode, job_name="oob.gcode")

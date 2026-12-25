@@ -30,6 +30,15 @@ export class ComposerComponent implements OnInit, AfterViewInit {
   rotation = signal(0);
   private hasRestoredLayout = false;
 
+  // Paper Format (in lunghezza su asse X: A4 = 297x210 mm, A3 = 420x297 mm)
+  paperFormat = signal<'A4' | 'A3'>('A4');
+  get paperWidthMm(): number {
+    return this.paperFormat() === 'A3' ? 420 : 297;
+  }
+  get paperHeightMm(): number {
+    return this.paperFormat() === 'A3' ? 297 : 210;
+  }
+
   // Pen & Path Calibration State (Defaults equal to current backend hardcodes)
   penWidth = signal<number>(0.5); // Default: 0.5 mm (Media / Standard Bic)
   fillMode = signal<'hybrid' | 'outline' | 'centerline'>('hybrid'); // Default: Hybrid
@@ -53,12 +62,34 @@ export class ComposerComponent implements OnInit, AfterViewInit {
 
   ngOnInit() {
     if (this.initialSettings) {
+      if (this.initialSettings.paper_format) this.paperFormat.set(this.initialSettings.paper_format);
       if (this.initialSettings.pen_width_mm !== undefined) this.penWidth.set(this.initialSettings.pen_width_mm);
       if (this.initialSettings.fill_mode !== undefined) this.fillMode.set(this.initialSettings.fill_mode);
       if (this.initialSettings.epsilon !== undefined) this.curveFidelity.set(this.initialSettings.epsilon);
       if (this.initialSettings.rotation !== undefined) this.rotation.set(this.initialSettings.rotation);
     }
     this.calculateWorkspaceSize();
+  }
+
+  setPaperFormat(format: 'A4' | 'A3') {
+    if (this.paperFormat() === format) return;
+    const oldW = this.workspaceWidth();
+    const oldMmPerPx = oldW > 0 ? this.paperWidthMm / oldW : 0;
+    const savedX = this.imgX() * oldMmPerPx;
+    const savedY = this.imgY() * oldMmPerPx;
+    const savedW = this.imgWidth() * oldMmPerPx;
+    const savedH = this.imgHeight() * oldMmPerPx;
+
+    this.paperFormat.set(format);
+    this.calculateWorkspaceSize();
+
+    if (oldMmPerPx > 0 && this.workspaceWidth() > 0) {
+      const newPxPerMm = this.workspaceWidth() / this.paperWidthMm;
+      this.imgX.set(Math.min(this.workspaceWidth() - 40, Math.round(savedX * newPxPerMm)));
+      this.imgY.set(Math.min(this.workspaceHeight() - 40, Math.round(savedY * newPxPerMm)));
+      this.imgWidth.set(Math.max(40, Math.round(savedW * newPxPerMm)));
+      this.imgHeight.set(Math.max(40, Math.round(savedH * newPxPerMm)));
+    }
   }
 
   ngAfterViewInit() {
@@ -118,17 +149,16 @@ export class ComposerComponent implements OnInit, AfterViewInit {
       availableWidth = Math.max(window.innerWidth - 28, 180);
     }
 
-    // A4 Ratio = 210 / 297 (~0.707)
-    const a4Ratio = 210 / 297;
+    const paperRatio = this.paperWidthMm / this.paperHeightMm;
 
     let w = 0;
     let h = 0;
-    if (availableHeight * a4Ratio <= availableWidth) {
+    if (availableHeight * paperRatio <= availableWidth) {
       h = availableHeight;
-      w = availableHeight * a4Ratio;
+      w = availableHeight * paperRatio;
     } else {
       w = availableWidth;
-      h = availableWidth / a4Ratio;
+      h = availableWidth / paperRatio;
     }
 
     const roundedW = Math.round(w);
@@ -155,7 +185,7 @@ export class ComposerComponent implements OnInit, AfterViewInit {
       this.initialSettings?.width_mm !== undefined &&
       this.initialSettings?.height_mm !== undefined
     ) {
-      const pxPerMm = roundedW / 210;
+      const pxPerMm = roundedW / this.paperWidthMm;
       this.imgX.set(Math.round(this.initialSettings.x_mm * pxPerMm));
       this.imgY.set(Math.round(this.initialSettings.y_mm * pxPerMm));
       this.imgWidth.set(Math.max(40, Math.round(this.initialSettings.width_mm * pxPerMm)));
@@ -171,7 +201,7 @@ export class ComposerComponent implements OnInit, AfterViewInit {
     const width = w ?? this.workspaceWidth();
     const height = h ?? this.workspaceHeight();
     if (width > 0 && height > 0) {
-      const defaultSize = Math.round(width * 0.55);
+      const defaultSize = Math.round(Math.min(width, height) * 0.65);
       this.imgWidth.set(defaultSize);
       this.imgHeight.set(defaultSize);
       this.imgX.set(Math.round((width - defaultSize) / 2));
@@ -188,7 +218,7 @@ export class ComposerComponent implements OnInit, AfterViewInit {
 
   onPrint() {
     const w = this.workspaceWidth();
-    const mmPerPixel = 210 / (w || 1);
+    const mmPerPixel = this.paperWidthMm / (w || 1);
 
     const payload: PrintPayload = {
       imageUrl: this.imageUrl,
@@ -199,7 +229,10 @@ export class ComposerComponent implements OnInit, AfterViewInit {
       rotation: this.rotation(),
       pen_width_mm: this.penWidth(),
       fill_mode: this.fillMode(),
-      epsilon: this.curveFidelity()
+      epsilon: this.curveFidelity(),
+      paper_format: this.paperFormat(),
+      paper_width_mm: this.paperWidthMm,
+      paper_height_mm: this.paperHeightMm
     };
 
     console.log('[Composer] Print Payload (mm & settings):', payload);

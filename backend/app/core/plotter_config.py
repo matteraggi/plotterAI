@@ -44,9 +44,9 @@ class PlotterConfig:
     invert_x: bool = False
     invert_y: bool = False
 
-    # --- Area di Stampa / Soft Limits (A4 verticale, origine in basso a sinistra) ---
-    paper_width_mm: float = 210.0
-    paper_height_mm: float = 297.0
+    # --- Area di Stampa / Soft Limits (foglio in lunghezza su asse X, origine in basso a sinistra) ---
+    paper_width_mm: float = 297.0   # A4 orizzontale = 297 mm (A3 = 420 mm)
+    paper_height_mm: float = 210.0  # A4 orizzontale = 210 mm (A3 = 297 mm)
     bounds_tolerance_mm: float = 0.5  # tollera piccoli arrotondamenti G-Code clampandoli ai bordi
 
     # --- Asse Z (SG90 flottante: il servo solleva, il carrello scende per gravità) ---

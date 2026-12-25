@@ -17,9 +17,16 @@
                     </span>
                 </button>
 
-                <span class="text-sm font-semibold text-zinc-800 sm:hidden">
-                    Foglio A4
-                </span>
+                <div class="flex items-center bg-zinc-100 rounded-xl p-0.5 border border-zinc-200 sm:hidden">
+                    <button type="button" (click)="setPaperFormat('A4')"
+                        class="px-2 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer"
+                        [class.bg-white]="paperFormat() === 'A4'" [class.text-indigo-600]="paperFormat() === 'A4'" [class.shadow-sm]="paperFormat() === 'A4'"
+                        [class.text-zinc-500]="paperFormat() !== 'A4'">A4</button>
+                    <button type="button" (click)="setPaperFormat('A3')"
+                        class="px-2 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer"
+                        [class.bg-white]="paperFormat() === 'A3'" [class.text-indigo-600]="paperFormat() === 'A3'" [class.shadow-sm]="paperFormat() === 'A3'"
+                        [class.text-zinc-500]="paperFormat() !== 'A3'">A3</button>
+                </div>
 
                 <button type="button" (click)="onPrint()"
                     class="sm:hidden px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-500/20 text-xs font-semibold transition-all cursor-pointer">
@@ -27,11 +34,21 @@
                 </button>
             </div>
 
-            <!-- Riga 2 (mobile) / Centro (desktop): Calibrazione Penna + Rotazione -->
+            <!-- Riga 2 (mobile) / Centro (desktop): Formato Foglio + Calibrazione Penna + Rotazione -->
             <div class="flex items-center justify-between sm:justify-center gap-2">
-                <div
-                    class="hidden lg:block px-3.5 py-2 bg-zinc-50 rounded-xl border border-zinc-200 text-sm font-semibold text-zinc-800">
-                    Composizione A4
+                <div class="hidden sm:flex items-center bg-zinc-100 rounded-xl p-1 border border-zinc-200 gap-0.5">
+                    <button type="button" (click)="setPaperFormat('A4')"
+                        class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                        [class.bg-white]="paperFormat() === 'A4'" [class.text-indigo-600]="paperFormat() === 'A4'" [class.shadow-sm]="paperFormat() === 'A4'"
+                        [class.text-zinc-500]="paperFormat() !== 'A4'">
+                        A4 <span class="hidden lg:inline font-mono text-[10px] opacity-75">297×210</span>
+                    </button>
+                    <button type="button" (click)="setPaperFormat('A3')"
+                        class="px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+                        [class.bg-white]="paperFormat() === 'A3'" [class.text-indigo-600]="paperFormat() === 'A3'" [class.shadow-sm]="paperFormat() === 'A3'"
+                        [class.text-zinc-500]="paperFormat() !== 'A3'">
+                        A3 <span class="hidden lg:inline font-mono text-[10px] opacity-75">420×297</span>
+                    </button>
                 </div>
 
                 <!-- Pen & Path Calibration Toggle Button -->

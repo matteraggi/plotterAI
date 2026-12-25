@@ -160,6 +160,8 @@ export class PlotterService {
     gcode_filename?: string;
     gcode_content?: string;
     job_name?: string;
+    paper_width_mm?: number;
+    paper_height_mm?: number;
   }): Observable<PlotterStatus> {
     this.lastError.set(null);
     return this.http.post<PlotterStatus>(`${this.baseUrl}/start`, payload).pipe(

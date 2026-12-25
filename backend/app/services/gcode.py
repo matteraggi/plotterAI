@@ -6,7 +6,8 @@ import os
 class GCodeService:
     def generate_gcode(self, svg_path: str, target_x: float, target_y: float, 
                        target_width: float, target_height: float, rotation: float,
-                       draw_speed: int = 1200, travel_speed: int = 3000) -> str:
+                       draw_speed: int = 1200, travel_speed: int = 3000,
+                       paper_height_mm: float = 210.0) -> str:
         """
         Genera GCode da un file SVG, lo ottimizza e lo salva su disco.
         """
@@ -51,9 +52,9 @@ class GCodeService:
         sin_a = math.sin(rad)
 
         target_center_x = target_x + (target_width / 2)
-        # Nel Composer lo 0 di Y è in alto sul foglio A4 (297mm).
+        # Nel Composer lo 0 di Y è in alto sul foglio (paper_height_mm).
         # Nel sistema plotter/CNC lo 0 è in basso: convertiamo la coordinata Y reale
-        target_center_y = 297.0 - target_y - (target_height / 2)
+        target_center_y = paper_height_mm - target_y - (target_height / 2)
 
         # 3. Generazione stringhe GCode
         gcode = []
